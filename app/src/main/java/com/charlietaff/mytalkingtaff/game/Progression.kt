@@ -99,7 +99,7 @@ enum class RoomTheme(
     LOUNGE("room_lounge", "King Power Blue Lounge", "Floodlights, blue seats, home sweet home.", 0, "🔵"),
     BUNKER("room_bunker", "Dark Kali Terminal Bunker", "Green rain, black walls, root vibes.", 150, "🖥️"),
     TROPHY("room_trophy", "2015/16 Trophy Room", "Gold everywhere. 5000-1 on the wall.", 300, "🏆"),
-    PUB("room_pub", "Matchday Pub", "Bunting, pints of squash, telly on.", 200, "🍺",
+    PUB("room_pub", "Matchday Pub", "Bunting, pints of squash, telly on.", 200, "🍺"),
     CINEMA("room_cinema", "Late-Night Film Screening Room", "Velvet seats, projector beam, popcorn.", 250, "\uD83C\uDFAC");
 
     override val kind get() = ItemKind.ROOM
@@ -115,7 +115,7 @@ enum class ScreenFilter(
     NONE("filter_none", "Clean Feed", "No filter. Raw HD Taff.", 0, "⬜"),
     CRT_GREEN("filter_crt", "CRT Terminal Green", "Phosphor glow and scanlines.", 120, "🟩"),
     PS1("filter_ps1", "Retro PS1 Dither", "Wobbly polygons energy.", 180, "🕹️"),
-    BLUE_GLOW("filter_blue", "Leicester Blue Glow", "Everything bathed in royal blue.", 150, "💙",
+    BLUE_GLOW("filter_blue", "Leicester Blue Glow", "Everything bathed in royal blue.", 150, "💙"),
     FILM_35MM("filter_35mm", "35mm Film Stock", "Warm grade, grain, gate weave.", 160, "\uD83C\uDF9E\uFE0F");
 
     override val kind get() = ItemKind.FILTER

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -188,20 +189,20 @@ fun TaffApp(vm: TaffViewModel) {
                             Dest.TERMINAL -> TerminalScreen(vm)
                         }
                     }
-                    AnimatedVisibility(
-                        visible = toast != null,
-                        enter = slideInVertically { -it } + fadeIn(),
-                        exit = slideOutVertically { -it } + fadeOut(),
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-                    ) {
-                        val t = toast
-                        if (t != null) ToastCard(t)
-                    }
                 }
             }
         }
         // Confetti, sparks and flashes over everything; touches pass straight through.
         FxOverlay(vm.fxEvents, vm.screenShake, Modifier.fillMaxSize())
+        AnimatedVisibility(
+            visible = toast != null,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp),
+        ) {
+            val t = toast
+            if (t != null) ToastCard(t)
+        }
     }
 }
 
