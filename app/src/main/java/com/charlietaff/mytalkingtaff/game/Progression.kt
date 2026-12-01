@@ -80,6 +80,15 @@ object Stat {
     const val FILM_TRIVIA_PERFECT = "film_trivia_perfect"
     const val CUSTOM_SAYS = "custom_says"
     const val LINES_PLAYED = "lines_played"
+    const val ESSAYS_DONE = "essays_done"
+    const val ESSAY_A_STARS = "essay_a_stars"
+    /** Best grade ever, as Grade ordinal + 1 (0 = never finished). */
+    const val ESSAY_BEST_GRADE = "essay_best_grade"
+    const val ESSAY_IGNORED = "essay_distractions_ignored"
+    const val ESSAY_PBS = "essay_pbs"
+    fun essayPb(topic: String) = "essay_pb_$topic"
+    fun essaySplit(topic: String, i: Int) = "essay_split_${topic}_$i"
+    fun essayGold(topic: String, i: Int) = "essay_gold_${topic}_$i"
 }
 
 enum class ItemKind(val title: String) { ROOM("Rooms"), FILTER("Screen Filters"), ACCESSORY("Drip") }
@@ -189,6 +198,12 @@ object Achievements {
         Achievement("ventriloquist", "Ventriloquist", "Make Taff say 20 things in the Voice Lab", 60) { it.stat(Stat.CUSTOM_SAYS).coerceAtMost(20) to 20 },
         Achievement("fan_favourite", "Fan Favourite", "Like 10 of Charlie's voice lines", 40) { it.likedLines.size.coerceAtMost(10) to 10 },
         Achievement("box_set", "Box Set Binge", "Play 50 voice lines", 50) { it.stat(Stat.LINES_PLAYED).coerceAtMost(50) to 50 },
+        Achievement("essay_done", "Deadline Dodger", "Finish an Essay Speedrun", 30) { it.stat(Stat.ESSAYS_DONE).coerceAtMost(1) to 1 },
+        Achievement("essay_astar", "A* Student", "Get an A* in the Essay Speedrun", 120) { it.stat(Stat.ESSAY_A_STARS).coerceAtMost(1) to 1 },
+        Achievement("essay_all", "Coursework Complete", "Finish every essay topic", 100) {
+            com.charlietaff.mytalkingtaff.essay.EssayContent.topics.count { t -> it.stat(Stat.essayPb(t.id)) > 0 } to com.charlietaff.mytalkingtaff.essay.EssayContent.topics.size
+        },
+        Achievement("essay_focus", "Unbothered", "Ignore 50 essay distractions", 60) { it.stat(Stat.ESSAY_IGNORED).coerceAtMost(50) to 50 },
         Achievement("film_trivia_perfect", "Director's Cut", "Get 5/5 in Director's Cut trivia", 80) { it.stat(Stat.FILM_TRIVIA_PERFECT).coerceAtMost(1) to 1 },
     )
 

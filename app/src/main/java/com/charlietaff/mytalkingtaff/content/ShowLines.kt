@@ -55,5 +55,30 @@ object ShowLines {
     )
     val filmTriviaRight = listOf("Correct! You've got taste.", "Yes! That's a cinephile answer.", "Spot on. Chef's kiss.")
     val filmTriviaWrong = listOf("Wrong! Go and watch it tonight.", "No! Did you sleep through it?", "Cut! Cut! Wrong answer.")
+    // ---------- Essay Speedrun ----------
+    val essayStart = listOf(
+        "Essay speedrun, any percent! Deadline's in… now. Go go go!",
+        "Three, two, one, type! Don't look at your phone. Well, look at this phone.",
+        "Timer's running. Word count's hungry. Feed it!",
+    )
+    val essayAhead = listOf(
+        "Ahead of PB! World record pace!", "Green split! He's flying! Vardy pace!", "That's a gold run brewing, keep mashing!",
+    )
+    val essayBehind = listOf(
+        "Behind PB, mate. Stop reading the group chat.", "Red split. Bit of time loss there. Recoverable!", "Slower than last time. Did you stop for a snack?",
+    )
+    val essayGold = listOf("GOLD SPLIT! Best segment ever!", "Gold! Fastest that paragraph has ever been written!")
+    val essayIgnored = listOf("Ignored! Discipline!", "Swiped away. Focus mode.", "Not today, distractions.")
+    val essayBlocked = listOf("Can't type through a notification, duck!", "Deal with the pop-up first!")
+    val essayGrade = mapOf(
+        "A*" to listOf("A STAR! Frame them, print them, laminate them!", "A star! Professor Taff is proud."),
+        "A" to listOf("An A! Proper scholar.", "Grade A. Top of the class, like Leicester 2016."),
+        "B" to listOf("A B. Solid. Mid-table, but solid.", "B grade. Respectable. Like a nil-nil away from home."),
+        "C" to listOf("A C. It's a pass! Just about.", "C grade. Scraped it, like a ninetieth-minute equaliser."),
+        "D" to listOf("A D. You were distracted, weren't you?", "D. Too much group chat, not enough essay."),
+        "U" to listOf("Ungraded! Did you write it in the group chat?", "U. The marker cried. So did I."),
+    )
+    val essayPb = listOf("NEW PERSONAL BEST! Submit it to the leaderboards!", "PB! Absolute speedrunner energy!")
+
     val pitchIntro = listOf("Right, pitching mode. Clapperboard ready.", "Studio execs are waiting. Let's greenlight something mad.")
 }

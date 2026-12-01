@@ -200,6 +200,10 @@ private fun StatsList(player: PlayerState) {
         add("Voice lines played" to player.stat(Stat.LINES_PLAYED))
         add("Things you made Taff say" to player.stat(Stat.CUSTOM_SAYS))
         add("Liked lines" to player.likedLines.size)
+        add("Essays speedrun" to player.stat(Stat.ESSAYS_DONE))
+        add("Essay A*s" to player.stat(Stat.ESSAY_A_STARS))
+        add("Essay PBs beaten" to player.stat(Stat.ESSAY_PBS))
+        add("Distractions ignored" to player.stat(Stat.ESSAY_IGNORED))
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
