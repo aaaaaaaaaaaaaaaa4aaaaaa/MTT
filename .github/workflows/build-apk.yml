@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# contents: write lets the main-branch build publish a GitHub Release with the APK.
+permissions:
+  contents: write
+
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -49,3 +53,19 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Every push to main also becomes a GitHub Release, so the APK has a direct download
+      # link (Actions artifacts need a GitHub login and come zipped).
+      - name: Publish GitHub Release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          cp out/MyTalkingTaff-release-*.apk "MyTalkingTaff-${VERSION}.apk"
+          gh release create "$TAG" "MyTalkingTaff-${VERSION}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "My Talking Taff ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Automatic build of ${GITHUB_SHA::7}. Download the APK on your Android phone and install it (allow installs from unknown sources)." \
+            --latest
