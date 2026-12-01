@@ -35,6 +35,8 @@ data class PlayerState(
     val letterbox: Boolean = false,
     val filmGrain: Boolean = true,
     val parallax: Boolean = true,
+    /** Voice Lab: ids of liked voice lines (see content/VoiceLines.kt). */
+    val likedLines: Set<String> = emptySet(),
 ) {
     fun stat(key: String): Int = stats[key] ?: 0
     fun inc(key: String, by: Int = 1): PlayerState = copy(stats = stats + (key to stat(key) + by))
@@ -76,6 +78,8 @@ object Stat {
     const val PITCHES = "pitches"
     const val FILM_TRIVIA_CORRECT = "film_trivia_correct"
     const val FILM_TRIVIA_PERFECT = "film_trivia_perfect"
+    const val CUSTOM_SAYS = "custom_says"
+    const val LINES_PLAYED = "lines_played"
 }
 
 enum class ItemKind(val title: String) { ROOM("Rooms"), FILTER("Screen Filters"), ACCESSORY("Drip") }
@@ -182,6 +186,9 @@ object Achievements {
         Achievement("quiz_correct_100", "Walking Encyclopaedia", "Answer 100 quiz questions correctly", 120) { it.stat(Stat.QUIZ_CORRECT).coerceAtMost(100) to 100 },
         Achievement("film_takes_25", "Certified Film Bro", "Hear 25 of Charlie's film hot-takes", 60) { it.stat(Stat.FILM_TAKES).coerceAtMost(25) to 25 },
         Achievement("pitches_20", "Greenlit", "Generate 20 scene pitches", 60) { it.stat(Stat.PITCHES).coerceAtMost(20) to 20 },
+        Achievement("ventriloquist", "Ventriloquist", "Make Taff say 20 things in the Voice Lab", 60) { it.stat(Stat.CUSTOM_SAYS).coerceAtMost(20) to 20 },
+        Achievement("fan_favourite", "Fan Favourite", "Like 10 of Charlie's voice lines", 40) { it.likedLines.size.coerceAtMost(10) to 10 },
+        Achievement("box_set", "Box Set Binge", "Play 50 voice lines", 50) { it.stat(Stat.LINES_PLAYED).coerceAtMost(50) to 50 },
         Achievement("film_trivia_perfect", "Director's Cut", "Get 5/5 in Director's Cut trivia", 80) { it.stat(Stat.FILM_TRIVIA_PERFECT).coerceAtMost(1) to 1 },
     )
 

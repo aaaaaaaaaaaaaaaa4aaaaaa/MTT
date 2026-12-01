@@ -82,6 +82,7 @@ class GameStore(context: Context) {
             letterbox = this[LETTERBOX] ?: d.letterbox,
             filmGrain = this[GRAIN] ?: d.filmGrain,
             parallax = this[PARALLAX] ?: d.parallax,
+            likedLines = this[LIKED_LINES] ?: d.likedLines,
         )
     }
 
@@ -113,6 +114,7 @@ class GameStore(context: Context) {
         this[LETTERBOX] = s.letterbox
         this[GRAIN] = s.filmGrain
         this[PARALLAX] = s.parallax
+        this[LIKED_LINES] = s.likedLines
         for ((k, v) in s.stats) this[intPreferencesKey(STAT_PREFIX + k)] = v
     }
 
@@ -145,5 +147,6 @@ class GameStore(context: Context) {
         val LETTERBOX = booleanPreferencesKey("cinema_letterbox")
         val GRAIN = booleanPreferencesKey("cinema_grain")
         val PARALLAX = booleanPreferencesKey("parallax")
+        val LIKED_LINES = stringSetPreferencesKey("liked_lines")
     }
 }

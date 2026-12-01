@@ -51,12 +51,14 @@ import com.charlietaff.mytalkingtaff.chess.Side
 import com.charlietaff.mytalkingtaff.chess.square
 import com.charlietaff.mytalkingtaff.game.ChessSession
 import com.charlietaff.mytalkingtaff.ui.CharlieView
+import com.charlietaff.mytalkingtaff.ui.ChessPieceIcon
 import com.charlietaff.mytalkingtaff.ui.Panel
 import com.charlietaff.mytalkingtaff.ui.Pill
 import com.charlietaff.mytalkingtaff.ui.theme.TaffColors
 
-private val LightSq = Color(0xFFDCE6FF)
-private val DarkSq = Color(0xFF2E5BC7)
+// Mid-tone squares so white AND black pieces both stand out (the old deep blue hid black pieces).
+private val LightSq = Color(0xFFE6ECF7)
+private val DarkSq = Color(0xFF7C99CC)
 
 /** "Foxes Gambit" — chess vs Charlie. */
 @Composable
@@ -133,7 +135,7 @@ fun ChessScreen(vm: TaffViewModel) {
                         Box(
                             Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(DarkSq).clickable { s.promote(type) },
                             contentAlignment = Alignment.Center,
-                        ) { PieceGlyph(piece, 40.sp) }
+                        ) { ChessPieceIcon(piece, Modifier.size(46.dp)) }
                     }
                 }
             },
@@ -175,7 +177,7 @@ private fun Board(s: ChessSession, size: Dp) {
                             .clickable { s.onSquareTap(sq) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        pos[sq]?.let { PieceGlyph(it, (size.value / 8f * 0.68f).sp) }
+                        pos[sq]?.let { ChessPieceIcon(it, Modifier.fillMaxSize().padding(size / 8 * 0.06f)) }
                         if (sq in targets) {
                             val capture = pos[sq] != null
                             Box(
@@ -199,24 +201,6 @@ private fun Board(s: ChessSession, size: Dp) {
 }
 
 @Composable
-private fun PieceGlyph(p: Piece, fontSize: androidx.compose.ui.unit.TextUnit) {
-    val white = p.side == Side.WHITE
-    Text(
-        // U+FE0E forces text (not emoji) presentation of the chess glyph.
-        text = p.glyph + "︎",
-        fontSize = fontSize,
-        color = if (white) Color(0xFFFFFFFF) else Color(0xFF0A0A0A),
-        style = TextStyle(
-            shadow = Shadow(
-                color = if (white) Color(0xFF000000) else Color(0xFFFFFFFF),
-                offset = Offset(0f, 0f),
-                blurRadius = 6f,
-            ),
-        ),
-    )
-}
-
-@Composable
 private fun CapturedRow(s: ChessSession, top: Boolean) {
     s.version // recompose when the mutable game changes
     // Top row shows what Charlie has taken from you; bottom shows what you've taken from him.
@@ -225,7 +209,7 @@ private fun CapturedRow(s: ChessSession, top: Boolean) {
     val adv = pieces.sumOf { it.type.value } - s.game.capturedPieces(victims.opponent).sumOf { it.type.value }
     Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(if (top) "Taff: " else "You: ", fontSize = 11.sp, color = TaffColors.Muted)
-        pieces.forEach { PieceGlyph(it, 15.sp) }
+        pieces.forEach { ChessPieceIcon(it, Modifier.size(20.dp)) }
         if (adv > 0) Text("  +${adv / 100}", fontSize = 11.sp, color = TaffColors.Kali, fontFamily = FontFamily.Monospace)
     }
 }

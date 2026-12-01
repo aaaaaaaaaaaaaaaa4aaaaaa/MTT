@@ -27,7 +27,10 @@ import com.charlietaff.mytalkingtaff.game.ChessSession
 import com.charlietaff.mytalkingtaff.content.Oracle
 import com.charlietaff.mytalkingtaff.content.Prophecy
 import com.charlietaff.mytalkingtaff.content.SoundboardPad
+import com.charlietaff.mytalkingtaff.content.LineCategory
 import com.charlietaff.mytalkingtaff.content.TaffLines
+import com.charlietaff.mytalkingtaff.content.VoiceLine
+import com.charlietaff.mytalkingtaff.content.VoiceLines
 import com.charlietaff.mytalkingtaff.content.Terminal
 import com.charlietaff.mytalkingtaff.content.TerminalOutput
 import com.charlietaff.mytalkingtaff.content.Verdict
@@ -111,7 +114,13 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
                 if (!greeted && s.loaded) {
                     greeted = true
                     delay(600)
-                    perform(CharacterState.TALKING, TaffLines.pick(TaffLines.greet))
+                    // Half the time, greet for the time of day.
+                    val greeting = if (kotlin.random.Random.nextBoolean()) {
+                        VoiceLines.timeGreeting(java.time.LocalTime.now().hour)
+                    } else {
+                        TaffLines.pick(TaffLines.greet)
+                    }
+                    perform(CharacterState.TALKING, greeting)
                 }
             }
         }
@@ -135,7 +144,14 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
                 val now = System.currentTimeMillis()
                 if (now - lastIdleChatter > 45_000 && !tts.speaking.value && character.state == CharacterState.IDLE) {
                     lastIdleChatter = now
-                    perform(CharacterState.TALKING, TaffLines.pick(TaffLines.idle))
+                    // Lines the player has liked come back in idle chatter now and then.
+                    val liked = _player.value.likedLines.mapNotNull { VoiceLines.byId(it) }
+                    if (liked.isNotEmpty() && kotlin.random.Random.nextFloat() < 0.4f) {
+                        val line = liked.random()
+                        perform(line.category.state, line.text, null, null, 3000, line.category.preset)
+                    } else {
+                        perform(CharacterState.TALKING, TaffLines.pick(TaffLines.idle))
+                    }
                 }
             }
         }
@@ -470,6 +486,94 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     fun playPad(pad: SoundboardPad) {
         mutate { it.inc(Stat.SOUNDBOARD) }
         perform(pad.state, pad.speech, pad.sfx, Buzz.TAP, 2200)
+    }
+
+    // ------------------------------------------------------------------ voice lab
+
+    private var playlistJob: kotlinx.coroutines.Job? = null
+    private val _playlistPlaying = MutableStateFlow(false)
+    val playlistPlaying: StateFlow<Boolean> = _playlistPlaying
+
+    /** Play one library line in its category's voice preset, with a matching pose and prop. */
+    fun playLine(line: VoiceLine) {
+        mutate { it.inc(Stat.LINES_PLAYED) }
+        when (line.category) {
+            LineCategory.FILM -> character.showProp(Prop.CLAPPERBOARD, 2600)
+            LineCategory.KALI -> character.showProp(Prop.VISOR, 2600)
+            LineCategory.VARDY, LineCategory.LEICESTER -> if (kotlin.random.Random.nextBoolean()) character.showProp(Prop.FLARE, 2600)
+            LineCategory.HYPE -> character.stretch(1f)
+            LineCategory.FACTS -> character.emote(Emote.EXCLAIM, 1400)
+            LineCategory.BANTER -> Unit
+        }
+        val sound = when (line.category) {
+            LineCategory.LEICESTER, LineCategory.VARDY -> Sfx.CHANT
+            LineCategory.KALI -> Sfx.CLACK_BURST
+            LineCategory.FILM -> Sfx.CLAPPER
+            LineCategory.HYPE -> Sfx.HORN
+            LineCategory.FACTS -> Sfx.CHIME
+            LineCategory.BANTER -> Sfx.POP
+        }
+        perform(line.category.state, line.text, sound, Buzz.TAP, maxOf(2500L, line.text.length * 75L), line.category.preset)
+    }
+
+    fun toggleLike(line: VoiceLine) {
+        val liked = line.id in _player.value.likedLines
+        mutate { if (liked) it.copy(likedLines = it.likedLines - line.id) else it.copy(likedLines = it.likedLines + line.id) }
+        sfx.play(if (liked) Sfx.CLICK else Sfx.POP)
+        haptics.buzz(Buzz.TAP)
+        if (!liked) {
+            character.emote(Emote.SPARKLE, 1200)
+            character.stretch(0.5f)
+        }
+    }
+
+    /** "Make Taff say it": any text, in any preset. */
+    fun saySomething(text: String, preset: VoicePreset) {
+        val clean = text.trim().take(200)
+        if (clean.isEmpty()) return
+        mutate { it.inc(Stat.CUSTOM_SAYS) }
+        val state = when (preset) {
+            VoicePreset.HYPE_VARDY -> CharacterState.HYPED
+            VoicePreset.ROOT_GLITCH -> CharacterState.HACKER_SMUG
+            VoicePreset.FILM_CRITIC -> CharacterState.THINKING
+            VoicePreset.TRAILER -> CharacterState.CELEBRATING
+            VoicePreset.STANDARD -> CharacterState.TALKING
+        }
+        if (preset == VoicePreset.TRAILER) character.punchIn(1.2f, 2000)
+        perform(state, clean, null, Buzz.TAP, maxOf(2500L, clean.length * 80L), preset)
+    }
+
+    /** Shuffle-play the liked lines back to back, waiting for each to finish. */
+    fun playLiked() {
+        val lines = _player.value.likedLines.mapNotNull { VoiceLines.byId(it) }.shuffled()
+        if (lines.isEmpty()) return
+        playlistJob?.cancel()
+        playlistJob = viewModelScope.launch {
+            _playlistPlaying.value = true
+            try {
+                for (line in lines.take(12)) {
+                    playLine(line)
+                    // Give the speech a moment to start, then wait for it to finish.
+                    // When the voice is off, wait a reading-speed amount of time instead.
+                    delay(600)
+                    val p = _player.value
+                    if (p.muted || !p.voiceOn || p.voiceEcho) {
+                        delay(maxOf(2000L, line.text.length * 60L))
+                    } else {
+                        val deadline = System.currentTimeMillis() + maxOf(3000L, line.text.length * 95L)
+                        while (tts.speaking.value && System.currentTimeMillis() < deadline) delay(100)
+                    }
+                    delay(600)
+                }
+            } finally {
+                _playlistPlaying.value = false
+            }
+        }
+    }
+
+    fun stopPlaylist() {
+        playlistJob?.cancel()
+        tts.stop()
     }
 
     // ------------------------------------------------------------------ penalties
