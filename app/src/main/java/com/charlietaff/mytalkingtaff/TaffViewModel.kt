@@ -25,6 +25,7 @@ import com.charlietaff.mytalkingtaff.character.CharacterController
 import com.charlietaff.mytalkingtaff.character.CharacterState
 import com.charlietaff.mytalkingtaff.character.TaffAssets
 import com.charlietaff.mytalkingtaff.character.TouchZone
+import com.charlietaff.mytalkingtaff.game.CardSession
 import com.charlietaff.mytalkingtaff.game.ChessSession
 import com.charlietaff.mytalkingtaff.content.Oracle
 import com.charlietaff.mytalkingtaff.content.Prophecy
@@ -79,6 +80,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val film = FilmSession(this)
     val essay = EssaySession(this)
     val race = RaceSession(this)
+    val cards = CardSession(this)
 
     private val _fx = MutableSharedFlow<FxEvent>(extraBufferCapacity = 16)
     val fxEvents: SharedFlow<FxEvent> = _fx
@@ -238,6 +240,11 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
                 character.say(TaffLines.pick(TaffLines.achievement))
             }
         }
+    }
+
+    /** Pop a toast card at the top of the screen. */
+    fun toast(title: String, body: String, emoji: String = "\uD83E\uDD8A") {
+        _toasts.tryEmit(Toast(title, body, emoji))
     }
 
     fun addCoins(amount: Int, reason: String) {

@@ -1,5 +1,7 @@
 package com.charlietaff.mytalkingtaff.game
 
+import com.charlietaff.mytalkingtaff.cards.CardCatalog
+import com.charlietaff.mytalkingtaff.cards.CardSet
 import com.charlietaff.mytalkingtaff.chess.AiTier
 
 /** Persistent player state. Everything lives offline in DataStore (see GameStore). */
@@ -39,6 +41,11 @@ data class PlayerState(
     val likedLines: Set<String> = emptySet(),
 ) {
     fun stat(key: String): Int = stats[key] ?: 0
+    fun withStat(key: String, value: Int): PlayerState = copy(stats = stats + (key to value))
+    /** Copies of a card you own (foil copies included). */
+    fun cardCount(id: String): Int = stat(Stat.card(id))
+    fun foilCount(id: String): Int = stat(Stat.foil(id))
+    val uniqueCards: Int get() = CardCatalog.all.count { cardCount(it.id) > 0 }
     fun inc(key: String, by: Int = 1): PlayerState = copy(stats = stats + (key to stat(key) + by))
     fun max(key: String, value: Int): PlayerState = if (value > stat(key)) copy(stats = stats + (key to value)) else this
     val roomTheme: RoomTheme get() = RoomTheme.entries.firstOrNull { it.id == room } ?: RoomTheme.LOUNGE
@@ -86,6 +93,19 @@ object Stat {
     const val ESSAY_BEST_GRADE = "essay_best_grade"
     const val ESSAY_IGNORED = "essay_distractions_ignored"
     const val ESSAY_PBS = "essay_pbs"
+    // Taff Cards. Ownership is stored as plain counters, so there is no schema to migrate.
+    fun card(id: String) = "own_$id"
+    fun foil(id: String) = "foil_$id"
+    fun setDone(set: String) = "setdone_$set"
+    const val CARD_PACKS = "card_packs"
+    const val CARD_ORANGE_PULLS = "card_orange_pulls"
+    const val CARD_FOILS = "card_foils"
+    const val CARD_SQUISHED = "card_squished"
+    const val CARD_BATTLES = "card_battles"
+    const val CARD_WINS = "card_wins"
+    const val PITY_PURPLE = "pity_purple"
+    const val PITY_ORANGE = "pity_orange"
+    const val DAILY_PACK_DAY = "daily_pack_day"
     const val RACES = "races"
     const val RACE_WINS = "race_wins"
     const val RACE_CLEAN_WINS = "race_clean_wins"
@@ -211,6 +231,16 @@ object Achievements {
         Achievement("race_win", "Steve Slayer", "Beat Big Steve in a race", 60) { it.stat(Stat.RACE_WINS).coerceAtMost(1) to 1 },
         Achievement("race_clean", "Clean Lap", "Beat Big Steve without hitting anything", 120) { it.stat(Stat.RACE_CLEAN_WINS).coerceAtMost(1) to 1 },
         Achievement("race_5", "Grand Prix", "Beat Big Steve 5 times", 150) { it.stat(Stat.RACE_WINS).coerceAtMost(5) to 5 },
+        Achievement("first_pack", "First Squish", "Open your first card pack", 20) { it.stat(Stat.CARD_PACKS).coerceAtMost(1) to 1 },
+        Achievement("packs_25", "Box Breaker", "Open 25 card packs", 100) { it.stat(Stat.CARD_PACKS).coerceAtMost(25) to 25 },
+        Achievement("cards_25", "Collector", "Collect 25 different cards", 100) { it.uniqueCards.coerceAtMost(25) to 25 },
+        Achievement("cards_all", "Full Set", "Collect every card", 500) { it.uniqueCards to CardCatalog.all.size },
+        Achievement("orange_pull", "Orange Alert", "Pull an Orange card", 80) { it.stat(Stat.CARD_ORANGE_PULLS).coerceAtMost(1) to 1 },
+        Achievement("foil_pull", "Shiny!", "Pull a foil card", 40) { it.stat(Stat.CARD_FOILS).coerceAtMost(1) to 1 },
+        Achievement("set_done", "Set Complete", "Complete any card set", 100) {
+            CardSet.entries.count { s -> it.stat(Stat.setDone(s.name)) > 0 }.coerceAtMost(1) to 1
+        },
+        Achievement("card_wins_5", "Top Taff", "Win 5 card battles", 80) { it.stat(Stat.CARD_WINS).coerceAtMost(5) to 5 },
         Achievement("film_trivia_perfect", "Director's Cut", "Get 5/5 in Director's Cut trivia", 80) { it.stat(Stat.FILM_TRIVIA_PERFECT).coerceAtMost(1) to 1 },
     )
 

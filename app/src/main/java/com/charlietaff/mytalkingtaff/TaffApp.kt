@@ -54,6 +54,7 @@ import com.charlietaff.mytalkingtaff.ui.Pill
 import com.charlietaff.mytalkingtaff.ui.fx.FxOverlay
 import com.charlietaff.mytalkingtaff.ui.fx.shaken
 import com.charlietaff.mytalkingtaff.ui.screenFilter
+import com.charlietaff.mytalkingtaff.ui.screens.CardsScreen
 import com.charlietaff.mytalkingtaff.ui.screens.ChessScreen
 import com.charlietaff.mytalkingtaff.ui.screens.EssayScreen
 import com.charlietaff.mytalkingtaff.ui.screens.FilmScreen
@@ -87,9 +88,11 @@ enum class Dest(val label: String, val icon: String, val tab: Boolean) {
     VOICE_LAB("Voice Lab", "\uD83C\uDF99\uFE0F", false),
     ESSAY("Essay Speedrun", "\uD83D\uDCDD", false),
     RACE("Race Big Steve", "\uD83C\uDFCE\uFE0F", false),
+    CARDS("Taff Cards", "\uD83C\uDCCF", false),
 }
 
 private val hubEntries = listOf(
+    HubEntry(Dest.CARDS.name, "\uD83C\uDCCF", "Taff Cards", "Open packs of Charlie & Big Steve cards, collect them all, battle", Color(0xFFB34700), Color(0xFFFF8A1F)),
     HubEntry(Dest.RACE.name, "\uD83C\uDFCE\uFE0F", "Race Big Steve", "Kart race vs Charlie's film rival", Color(0xFF00692A), Color(0xFF00E054)),
     HubEntry(Dest.ESSAY.name, "\uD83D\uDCDD", "Essay Speedrun", "Mash out an essay vs the clock. Ignore Charlie.", Color(0xFF1A237E), Color(0xFFF28C28)),
     HubEntry(Dest.VOICE_LAB.name, "\uD83C\uDF99\uFE0F", "Voice Lab", "Make Taff say anything, like his best lines", Color(0xFF6A1B9A), Color(0xFFFF4D8D)),
@@ -114,6 +117,7 @@ private fun ambienceFor(dest: Dest, room: RoomTheme): AmbienceBed = when (dest) 
     Dest.VOICE_LAB -> AmbienceBed.STUDIO
     Dest.ESSAY -> AmbienceBed.STUDIO
     Dest.RACE -> AmbienceBed.STADIUM
+    Dest.CARDS -> AmbienceBed.STUDIO
 }
 
 @Composable
@@ -202,6 +206,7 @@ fun TaffApp(vm: TaffViewModel) {
                             Dest.VOICE_LAB -> VoiceLabScreen(vm)
                             Dest.ESSAY -> EssayScreen(vm)
                             Dest.RACE -> RaceScreen(vm)
+                            Dest.CARDS -> CardsScreen(vm)
                         }
                     }
                 }
