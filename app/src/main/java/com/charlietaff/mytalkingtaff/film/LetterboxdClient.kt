@@ -11,7 +11,7 @@ import java.net.URL
 data class LetterboxdResult(val entries: List<LetterboxdEntry>, val fromCache: Boolean, val savedAt: Long, val error: String?)
 
 /**
- * Reads Big Steve's public Letterboxd RSS feed. The last good copy is cached on the phone,
+ * Reads Charlie's public Letterboxd RSS feed. The last good copy is cached on the phone,
  * so the list still shows (marked as cached) when there's no signal.
  */
 class LetterboxdClient(context: Context) {
