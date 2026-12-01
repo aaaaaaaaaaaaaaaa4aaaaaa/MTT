@@ -15,6 +15,7 @@ import com.charlietaff.mytalkingtaff.character.Burst
 import com.charlietaff.mytalkingtaff.character.Emote
 import com.charlietaff.mytalkingtaff.character.Prop
 import com.charlietaff.mytalkingtaff.device.TiltSensor
+import com.charlietaff.mytalkingtaff.game.EssaySession
 import com.charlietaff.mytalkingtaff.game.FilmSession
 import com.charlietaff.mytalkingtaff.game.QuizSession
 import com.charlietaff.mytalkingtaff.ui.fx.FxEvent
@@ -75,6 +76,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val chess = ChessSession(this)
     val quiz = QuizSession(this)
     val film = FilmSession(this)
+    val essay = EssaySession(this)
 
     private val _fx = MutableSharedFlow<FxEvent>(extraBufferCapacity = 16)
     val fxEvents: SharedFlow<FxEvent> = _fx
@@ -434,10 +436,12 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         audio.onForeground(isForeground)
         if (!isForeground) {
             quiz.onAppForeground(false)
+            essay.onAppForeground(false)
             saveMeters()
             tilt.stop()
         } else {
             quiz.onAppForeground(true)
+            essay.onAppForeground(true)
             if (_player.value.parallax) tilt.start()
         }
         syncEcho()
@@ -600,6 +604,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         chess.cancel()
         quiz.cancel()
+        essay.cancel()
         echo.stop()
         shake.stop()
         tilt.stop()

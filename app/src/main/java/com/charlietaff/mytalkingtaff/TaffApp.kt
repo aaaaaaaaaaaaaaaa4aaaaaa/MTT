@@ -55,6 +55,7 @@ import com.charlietaff.mytalkingtaff.ui.fx.FxOverlay
 import com.charlietaff.mytalkingtaff.ui.fx.shaken
 import com.charlietaff.mytalkingtaff.ui.screenFilter
 import com.charlietaff.mytalkingtaff.ui.screens.ChessScreen
+import com.charlietaff.mytalkingtaff.ui.screens.EssayScreen
 import com.charlietaff.mytalkingtaff.ui.screens.FilmScreen
 import com.charlietaff.mytalkingtaff.ui.screens.GamesHubScreen
 import com.charlietaff.mytalkingtaff.ui.screens.HomeScreen
@@ -83,9 +84,11 @@ enum class Dest(val label: String, val icon: String, val tab: Boolean) {
     PENS("Penalties", "⚽", false),
     TERMINAL("taff@kali", ">_", false),
     VOICE_LAB("Voice Lab", "\uD83C\uDF99\uFE0F", false),
+    ESSAY("Essay Speedrun", "\uD83D\uDCDD", false),
 }
 
 private val hubEntries = listOf(
+    HubEntry(Dest.ESSAY.name, "\uD83D\uDCDD", "Essay Speedrun", "Mash out an essay vs the clock. Ignore Charlie.", Color(0xFF1A237E), Color(0xFFF28C28)),
     HubEntry(Dest.VOICE_LAB.name, "\uD83C\uDF99\uFE0F", "Voice Lab", "Make Taff say anything, like his best lines", Color(0xFF6A1B9A), Color(0xFFFF4D8D)),
     HubEntry(Dest.CHESS.name, "♞︎", "Foxes Gambit", "Chess vs Charlie, 4 AI tiers", Color(0xFF0B3BAA), Color(0xFF2E6BFF)),
     HubEntry(Dest.ORACLE.name, "🎱", "./8ball.sh", "Shake for Taff's prophecy", Color(0xFF00381A), Color(0xFF00C853)),
@@ -106,6 +109,7 @@ private fun ambienceFor(dest: Dest, room: RoomTheme): AmbienceBed = when (dest) 
     Dest.PENS -> AmbienceBed.STADIUM
     Dest.ORACLE, Dest.TERMINAL -> AmbienceBed.SERVER_ROOM
     Dest.VOICE_LAB -> AmbienceBed.STUDIO
+    Dest.ESSAY -> AmbienceBed.STUDIO
 }
 
 @Composable
@@ -192,6 +196,7 @@ fun TaffApp(vm: TaffViewModel) {
                             Dest.PENS -> PenaltyScreen(vm)
                             Dest.TERMINAL -> TerminalScreen(vm)
                             Dest.VOICE_LAB -> VoiceLabScreen(vm)
+                            Dest.ESSAY -> EssayScreen(vm)
                         }
                     }
                 }

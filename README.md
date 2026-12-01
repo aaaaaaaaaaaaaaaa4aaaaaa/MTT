@@ -15,8 +15,9 @@ Kotlin, Jetpack Compose with Canvas rendering, and no network access at all. Eac
 | **`taff@kali:~$`** | A toy bash prompt (`nmap --banter`, `ping kingpower.local`, `sudo vardy --party`, `neofetch`, `cowsay`, …) that prints animated output, plus a soundboard. |
 | **Beat the Taff** (quiz) | A quiz show in three stages. **Cash Builder** gives you 45 seconds of rapid-fire questions to build a Fox Coin pot. **Offers** lets you pick a deal: Safe Seat, Fair Play, Vardy Run or `sudo all-in`, each trading pot size against clock time. **Clock Duel** is a head-to-head against Charlie, where only the answering side's clock runs. He roasts you when he answers fast, and blames lag, a bad script or VAR when he slips. There are 105 offline questions across Cinema, Leicester & Football, Tech & Kali, and Brainteasers, with difficulty that ramps up. |
 | **Cinema & Director's Cut** | Film hot-takes roulette (Charlie rates 32 films in a critic voice), five-question film trivia, and a scene-pitch generator that Charlie reads in a trailer voice while letterbox bars slide in. Letterbox and 35mm grain toggles are on this screen. |
+| **Essay Speedrun** | Mash a fake keyboard (every finger counts) to type out one of five essays, from "Is Die Hard a Christmas film?" to "Critically analyse Jamie Vardy's knee slide", against a speedrun timer. LiveSplit-style splits compare each paragraph against your personal best and highlight gold segments. Charlie throws distractions at you (group chat, Vardy highlights, Nolan trailers, `apt upgrade`): ignore them, or peek and take a time penalty. Between paragraphs you pick the strongest word. You get a grade from A* to U, Fox Coins, PBs per essay and 4 achievements. |
 | **Voice Lab** | Make Charlie say anything you type, in any of his five voices. Browse 66 voice lines across Leicester, Vardy, Kali, Film, Banter, Hype and Taff Facts, ❤ the ones you like, and shuffle-play your liked mixtape. Liked lines also turn up in his idle chatter. |
-| **Shop & Achievements** | Spend Fox Coins on rooms (including the Late-Night Film Screening Room), screen filters (CRT green, PS1 dither, Leicester blue glow, 35mm film stock) and wearables (scarf, hacker shades, hoodie, Premier League crown, fox ears). There are 27 achievements and a career stats page. |
+| **Shop & Achievements** | Spend Fox Coins on rooms (including the Late-Night Film Screening Room), screen filters (CRT green, PS1 dither, Leicester blue glow, 35mm film stock) and wearables (scarf, hacker shades, hoodie, Premier League crown, fox ears). There are 31 achievements and a career stats page. |
 
 ## Getting the APK
 
@@ -118,6 +119,7 @@ app/src/main/java/com/charlietaff/mytalkingtaff/
 ├── chess/   Chess.kt  ChessAI.kt
 ├── quiz/    QuizBank.kt (105 questions)  BeatTheTaff.kt (cash builder, offers, clock duel)
 ├── film/    FilmContent.kt (film takes, pitch generator)
+├── essay/   EssayContent.kt (topics, distractions, word choices)  EssayRun.kt (speedrun rules)
 ├── content/ TaffLines.kt  ShowLines.kt  Oracle.kt  Terminal.kt
 ├── game/    Progression.kt  ChessSession.kt  QuizSession.kt  FilmSession.kt
 └── ui/      Components.kt  CharlieView.kt  Stage.kt  RoomBackground.kt  ScreenFilters.kt
@@ -125,6 +127,7 @@ app/src/main/java/com/charlietaff/mytalkingtaff/
              theme/Theme.kt
              screens/ Home  Quiz  Film  GamesHub  Chess  Oracle  Penalty  Terminal  Shop
 app/src/test/.../chess/ChessEngineTest.kt   perft + rules + AI tests
+app/src/test/.../essay/EssayRunTest.kt         essay speedrun rules, grading, splits
 app/src/test/.../quiz/BeatTheTaffTest.kt    question bank, deck, cash builder, offers, clock duel, film content
 ```
 
