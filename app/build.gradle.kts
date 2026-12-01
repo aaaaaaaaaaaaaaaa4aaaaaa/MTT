@@ -14,8 +14,8 @@ android {
         applicationId = "com.charlietaff.mytalkingtaff"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.6.0"
+        versionCode = 10
+        versionName = "1.8.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -64,4 +64,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for unit tests (the Android jar only has stubs).
+    testImplementation("org.json:json:20231013")
 }

@@ -8,7 +8,7 @@ package com.charlietaff.mytalkingtaff.film
  */
 object CharlieBoxd {
     const val DISPLAY_NAME = "big steve"
-    const val DEFAULT_USERNAME = "bigsteve"
+    const val DEFAULT_USERNAME = "andtaff"
 
     /** The Letterboxd handle (the part after letterboxd.com/). Editable in the app: only the display name is "big steve". */
     @Volatile var username: String = DEFAULT_USERNAME
