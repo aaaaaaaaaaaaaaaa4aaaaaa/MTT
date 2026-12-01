@@ -190,6 +190,14 @@ class FilmSession(private val vm: TaffViewModel) {
         }
     }
 
+    /** Point the diary at a different Letterboxd handle (the account name isn't always the display name). */
+    fun setLetterboxdUser(raw: String): Boolean {
+        if (!letterboxd.setUser(raw)) return false
+        diary = null
+        loadDiary(force = true)
+        return true
+    }
+
     fun cancel() {
         job?.cancel()
         spinning = false

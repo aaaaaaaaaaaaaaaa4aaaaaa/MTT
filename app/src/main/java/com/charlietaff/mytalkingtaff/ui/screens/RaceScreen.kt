@@ -250,7 +250,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, benHead: Im
         }
     }
     // Roadside billboards every 150 m.
-    val boards = listOf("KING POWER", "UP THE ALBION", "KALI LINUX", "5000-1", "BRAKE LATE", "LETTERBOXD @${CharlieBoxd.USERNAME}", "GO-KART GP", "AI INSIDE")
+    val boards = listOf("KING POWER", "UP THE ALBION", "KALI LINUX", "5000-1", "BRAKE LATE", "LETTERBOXD @${CharlieBoxd.username}", "GO-KART GP", "AI INSIDE")
     var bd = floor((pd - 40f) / 150f) * 150f
     while (bd < pd + 220f) {
         if (bd > 0f) {

@@ -8,12 +8,18 @@ package com.charlietaff.mytalkingtaff.film
  */
 object CharlieBoxd {
     const val DISPLAY_NAME = "big steve"
-    const val USERNAME = "bigsteve"
+    const val DEFAULT_USERNAME = "bigsteve"
+
+    /** The Letterboxd handle (the part after letterboxd.com/). Editable in the app: only the display name is "big steve". */
+    @Volatile var username: String = DEFAULT_USERNAME
+
+    fun cleanHandle(raw: String): String =
+        raw.trim().removePrefix("@").substringAfter("letterboxd.com/").trim('/').substringBefore('/').lowercase()
     const val BIO = "i have no enemies."
     const val LOCATION = "Earth 616"
     const val FOLLOWERS_LABEL = "~10k followers"
-    const val PROFILE_URL = "https://letterboxd.com/$USERNAME/"
-    const val RSS_URL = "https://letterboxd.com/$USERNAME/rss/"
+    val profileUrl: String get() = "https://letterboxd.com/$username/"
+    val rssUrl: String get() = "https://letterboxd.com/$username/rss/"
 
     data class Fave(val title: String, val year: Int)
     data class Log(val title: String, val halfStars: Int, val rewatch: Boolean = false)
@@ -26,6 +32,7 @@ object CharlieBoxd {
     )
 
     val recent = listOf(
+        Log("You Can See Everything", 10),
         Log("Shang-Chi and the Legend of the Ten Rings", 8, rewatch = true),
         Log("Good Will Hunting", 8),
         Log("Obsession", 8),

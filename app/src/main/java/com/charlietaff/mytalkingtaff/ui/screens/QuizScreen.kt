@@ -81,7 +81,7 @@ fun QuizScreen(vm: TaffViewModel) {
         val stage: @Composable (Modifier) -> Unit = { m ->
             Stage(SetPiece.QUIZ_STUDIO, tilt, m, parallax = player.parallax) {
                 CharlieView(vm, Modifier.fillMaxSize().padding(top = 24.dp), lighting = SetPiece.QUIZ_STUDIO.lighting())
-                Nameplate(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
+                Nameplate(q.hostName, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
             }
         }
         if (wide) {
@@ -99,14 +99,14 @@ fun QuizScreen(vm: TaffViewModel) {
 }
 
 @Composable
-private fun Nameplate(modifier: Modifier) {
+private fun Nameplate(name: String, modifier: Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(8.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF7C4DFF), Color(0xFFFF4DFF))))
             .padding(horizontal = 14.dp, vertical = 4.dp),
     ) {
-        Text("THE TAFF · a.k.a. THE ROOT", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(if (name == "Ben") "BEN · KARTS · AI · THE ALBION" else "THE TAFF · a.k.a. THE ROOT", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.sp)
     }
 }
 
@@ -139,10 +139,10 @@ private fun ColumnScope.QuizPanel(vm: TaffViewModel, q: QuizSession) {
 private fun Lobby(vm: TaffViewModel, q: QuizSession) {
     val player by vm.player.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("BEAT THE TAFF", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 26.sp)
+        Text(q.showTitle.uppercase(), color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 26.sp)
         Rule("1", "Cash Builder", "45 seconds of rapid-fire questions. Every right answer adds Fox Coins to your pot. Three in a row adds a bonus.")
         Rule("2", "The Offers", "Pick a deal. Safe Seat halves the pot for a big time lead. sudo all-in pays five times the pot, with 20 seconds on your clock.")
-        Rule("3", "Clock Duel", "You and The Taff take turns. Only the answering side's clock runs. A right answer passes the turn. A wrong one gets you a new question while your clock keeps ticking.")
+        Rule("3", "Clock Duel", "You and ${q.hostName} take turns. Only the answering side's clock runs. A right answer passes the turn. A wrong one gets you a new question while your clock keeps ticking.")
         Text(
             "Wins ${player.stat(Stat.QUIZ_WINS)} · Best pot ${player.stat(Stat.QUIZ_BEST_POT)} · Best prize ${player.stat(Stat.QUIZ_BEST_PRIZE)} 🦊",
             color = TaffColors.Muted, fontSize = 12.sp,
@@ -173,7 +173,7 @@ private fun CashBuilderPanel(q: QuizSession) {
         Text("POT $potShown 🦊", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 20.sp, fontFamily = FontFamily.Monospace)
     }
     ClockBar(frac, q.cashMs, urgent = q.cashMs < 10_000)
-    q.question?.let { QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = !q.revealed) { i -> q.answer(i) } }
+    q.question?.let { QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = !q.revealed, host = q.hostName) { i -> q.answer(i) } }
 }
 
 @Composable
@@ -190,7 +190,7 @@ private fun ClockBar(frac: Float, ms: Long, urgent: Boolean) {
 }
 
 @Composable
-private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pickedBy: Duelist, enabled: Boolean, onPick: (Int) -> Unit) {
+private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pickedBy: Duelist, enabled: Boolean, host: String, onPick: (Int) -> Unit) {
     // Re-key on the question so each new card pops in with a spring.
     androidx.compose.runtime.key(aq.question.id) {
         Column(Modifier.fillMaxWidth().springIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,7 +216,7 @@ private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pic
                     else -> Color(0xFF221455)
                 }
                 AnswerButton(
-                    label = "${'A' + i}  $opt" + if (revealed && i == picked && pickedBy == Duelist.TAFF) "   ← The Taff" else "",
+                    label = "${'A' + i}  $opt" + if (revealed && i == picked && pickedBy == Duelist.TAFF) "   ← $host" else "",
                     bg = bg,
                     enabled = enabled,
                     modifier = Modifier.springIn(i + 1),
@@ -285,20 +285,20 @@ private fun DuelPanel(q: QuizSession) {
     val offer = q.chosen
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DuelClock("YOU", q.playerMs, offer?.playerClockMs ?: 1, active = q.turn == Duelist.PLAYER, Modifier.weight(1f))
-        DuelClock("THE TAFF", q.taffMs, offer?.taffClockMs ?: 1, active = q.turn == Duelist.TAFF, Modifier.weight(1f))
+        DuelClock(q.hostName.uppercase(), q.taffMs, offer?.taffClockMs ?: 1, active = q.turn == Duelist.TAFF, Modifier.weight(1f))
     }
     Text(
         when {
-            q.taffThinking -> "The Taff is thinking… his clock is running"
+            q.taffThinking -> "${q.hostName} is thinking… his clock is running"
             q.turn == Duelist.PLAYER -> "Your turn. Your clock is running!"
-            else -> "The Taff's turn"
+            else -> "${q.hostName}'s turn"
         },
         color = if (q.turn == Duelist.PLAYER) TaffColors.Kali else Color(0xFFFF80AB),
         fontSize = 12.sp,
         fontFamily = FontFamily.Monospace,
     )
     q.question?.let {
-        QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = q.turn == Duelist.PLAYER && !q.revealed) { i -> q.answer(i) }
+        QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = q.turn == Duelist.PLAYER && !q.revealed, host = q.hostName) { i -> q.answer(i) }
     }
 }
 
@@ -335,7 +335,7 @@ private fun DuelClock(label: String, ms: Long, total: Long, active: Boolean, mod
 @Composable
 private fun ResultPanel(q: QuizSession) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).springIn(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (q.playerWon) "YOU BEAT THE TAFF!" else "THE TAFF WINS", color = if (q.playerWon) TaffColors.Gold else Color(0xFFFF80AB), fontWeight = FontWeight.Black, fontSize = 28.sp, textAlign = TextAlign.Center)
+        Text(if (q.playerWon) "YOU BEAT ${q.hostName.uppercase()}!" else "${q.hostName.uppercase()} WINS", color = if (q.playerWon) TaffColors.Gold else Color(0xFFFF80AB), fontWeight = FontWeight.Black, fontSize = 28.sp, textAlign = TextAlign.Center)
         Text(
             if (q.playerWon) "+${q.prize} Fox Coins (${q.chosen?.title})" else "Your pot goes back into his server. +5 🦊 consolation pint.",
             color = Color.White, textAlign = TextAlign.Center,

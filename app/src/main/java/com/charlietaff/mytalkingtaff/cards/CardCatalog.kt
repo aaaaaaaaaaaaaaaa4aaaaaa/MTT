@@ -98,7 +98,7 @@ private fun statsFor(r: Rarity, w: IntArray): Stats {
     return Stats(f(0), f(1), f(2), f(3))
 }
 
-/** All 67 collectible cards. Order is the card number. */
+/** All 76 collectible cards. Order is the card number. */
 object CardCatalog {
     val all: List<Card> = build()
     val byId: Map<String, Card> = all.associateBy { it.id }
@@ -140,6 +140,16 @@ object CardCatalog {
         add("ben_racer", "Pole Position Ben", S, PU, cutout("ben_front", ORANGE_BG, sticker = "\uD83C\uDFCE\uFE0F"), w(2, 6, 2, 3), "Knows the track. Ignores the cones.")
         add("ben_ai", "Prompt Engineer Ben", S, PU, cutout("ben_front", GREEN_BG, 0xFF00FF88, 0.12f, "\uD83E\uDD16"), w(2, 1, 6, 3), "Ninety percent prompts. Ten percent hallucination.")
         add("ben_champion", "Chequered Flag Ben", S, O, cutout("ben_front", GOLD_BG, sticker = "\uD83C\uDFC1"), w(4, 5, 4, 5), "Pole, fastest lap and a Seagulls win. Perfect weekend.")
+
+        add("ben_helmet", "Helmet Hair", S, B, icon("\u26D1\uFE0F", BLUE_BG), w(2, 4, 2, 3), "Safety first. Style second. Speed third.")
+        add("ben_seagull", "Seagull", S, B, icon("\uD83D\uDD4A\uFE0F", BLUE_BG), w(3, 3, 1, 3), "Steals chips. Wins matches.")
+        add("ben_prompt", "Perfect Prompt", S, B, icon("\u2328\uFE0F", GREEN_BG), w(1, 2, 5, 2), "Write it. Rewrite it. Blame the model.")
+        add("ben_falmer", "Falmer Floodlights", S, SI, icon("\uD83C\uDFDF\uFE0F", BLUE_BG), w(2, 2, 2, 5), "Under the Downs. Louder than you'd think.")
+        add("ben_pit", "Pit Stop", S, SI, icon("\uD83D\uDD27", ORANGE_BG), w(2, 5, 3, 2), "Two seconds. Four tyres. No excuses.")
+        add("ben_hallucination", "Confident Hallucination", S, SI, icon("\uD83E\uDD16", PURPLE_BG), w(5, 1, 2, 3), "Sounds right. Is not right.")
+        add("ben_mitoma", "Winger Worship", S, PU, icon("\uD83D\uDCA8", BLUE_BG), w(1, 6, 2, 4), "Beats three players, then thinks about it.")
+        add("ben_apex", "Late Apex", S, PU, icon("\uD83C\uDFC1", GREEN_BG), w(2, 5, 4, 3), "Brake late. Turn in later. Win latest.")
+        add("ben_europe", "European Away Day", S, O, icon("\uD83C\uDFC6", GOLD_BG), w(4, 3, 4, 6), "Seagulls abroad. Sussex by the sea, now in Europe.")
 
         // ---- Moments (photos, titled by scene) ----
         add("moment_night", "Night Out", M, B, photo("card_night_solo", DARK_BG, focusY = 0.35f), w(2, 2, 2, 3), "Golden hour. Suit game strong.")

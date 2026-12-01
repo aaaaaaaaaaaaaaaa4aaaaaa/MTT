@@ -286,14 +286,24 @@ private fun CharlieBoxdCorner(f: FilmSession) {
             CharlieAvatar(Modifier.size(72.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(CharlieBoxd.DISPLAY_NAME, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                Text("letterboxd.com/${CharlieBoxd.USERNAME} · ${CharlieBoxd.FOLLOWERS_LABEL}", color = Color(0xFF00E054), fontSize = 12.sp)
+                Text("letterboxd.com/${CharlieBoxd.username} · ${CharlieBoxd.FOLLOWERS_LABEL}", color = Color(0xFF00E054), fontSize = 12.sp)
                 Text("Earth 616 · \"${CharlieBoxd.BIO}\"", color = TaffColors.Muted, fontSize = 11.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Open on Letterboxd", Modifier.weight(1f), color = Color(0xFF00E054), textColor = Color.Black) { runCatching { uri.openUri(CharlieBoxd.PROFILE_URL) } }
+            Pill("Open on Letterboxd", Modifier.weight(1f), color = Color(0xFF00E054), textColor = Color.Black) { runCatching { uri.openUri(CharlieBoxd.profileUrl) } }
             Pill(if (f.diaryLoading) "Loading…" else "\u21BB Refresh", enabled = !f.diaryLoading) { f.loadDiary(force = true) }
         }
+        var handle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(CharlieBoxd.username) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedTextField(
+                value = handle, onValueChange = { handle = it }, singleLine = true,
+                label = { Text("Letterboxd handle", fontSize = 11.sp) },
+                modifier = Modifier.weight(1f),
+            )
+            Pill("Use") { f.setLetterboxdUser(handle) }
+        }
+        Text("The handle is the part after letterboxd.com/ on his profile, which isn't always his display name.", color = TaffColors.Muted, fontSize = 11.sp)
         Text("Favourites: " + CharlieBoxd.favourites.joinToString(" · ") { it.title }, color = TaffColors.Muted, fontSize = 12.sp)
         Text("Recent diary", color = Color.White, fontWeight = FontWeight.Bold)
         when {

@@ -100,6 +100,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val film = FilmSession(this)
     val essay = EssaySession(this)
     val race = RaceSession(this)
+    val platformer = com.charlietaff.mytalkingtaff.game.PlatformerSession(this)
     val cards = CardSession(this)
 
     private val _fx = MutableSharedFlow<FxEvent>(extraBufferCapacity = 16)
@@ -488,12 +489,14 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             quiz.onAppForeground(false)
             essay.onAppForeground(false)
             race.onAppForeground(false)
+            platformer.onAppForeground(false)
             saveMeters()
             tilt.stop()
         } else {
             quiz.onAppForeground(true)
             essay.onAppForeground(true)
             race.onAppForeground(true)
+            platformer.onAppForeground(true)
             if (_player.value.parallax) tilt.start()
         }
         syncEcho()
@@ -659,6 +662,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         quiz.cancel()
         essay.cancel()
         race.cancel()
+        platformer.cancel()
         echo.stop()
         shake.stop()
         tilt.stop()

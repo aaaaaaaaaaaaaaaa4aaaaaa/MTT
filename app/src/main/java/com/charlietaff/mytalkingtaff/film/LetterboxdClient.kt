@@ -14,16 +14,32 @@ data class LetterboxdResult(val entries: List<LetterboxdEntry>, val fromCache: B
  * Reads Charlie's public Letterboxd RSS feed. The last good copy is cached on the phone,
  * so the list still shows (marked as cached) when there's no signal.
  */
-class LetterboxdClient(context: Context) {
-    private val cache = File(context.filesDir, "letterboxd_${CharlieBoxd.USERNAME}.xml")
+class LetterboxdClient(private val context: Context) {
+    private val prefs = context.getSharedPreferences("letterboxd", Context.MODE_PRIVATE)
+
+    init {
+        prefs.getString("user", null)?.let { CharlieBoxd.cleanHandle(it).takeIf { h -> h.isNotEmpty() }?.let { h -> CharlieBoxd.username = h } }
+    }
+
+    fun setUser(raw: String): Boolean {
+        val h = CharlieBoxd.cleanHandle(raw)
+        if (h.isEmpty() || !h.all { it.isLetterOrDigit() || it == '_' || it == '-' }) return false
+        CharlieBoxd.username = h
+        prefs.edit().putString("user", h).apply()
+        return true
+    }
+
+    private fun cacheFile() = File(context.filesDir, "letterboxd_${CharlieBoxd.username}.xml")
 
     suspend fun load(): LetterboxdResult = withContext(Dispatchers.IO) {
         try {
-            val xml = fetch(CharlieBoxd.RSS_URL)
+            val cache = cacheFile()
+            val xml = fetch(CharlieBoxd.rssUrl)
             val entries = LetterboxdFeed.parse(xml)
             if (entries.isNotEmpty()) cache.writeText(xml)
-            LetterboxdResult(entries, fromCache = false, savedAt = System.currentTimeMillis(), error = if (entries.isEmpty()) "No public diary entries found for @${CharlieBoxd.USERNAME}." else null)
+            LetterboxdResult(entries, fromCache = false, savedAt = System.currentTimeMillis(), error = if (entries.isEmpty()) "No public diary entries found for @${CharlieBoxd.username}." else null)
         } catch (e: Exception) {
+            val cache = cacheFile()
             val cached = if (cache.exists()) LetterboxdFeed.parse(cache.readText()) else emptyList()
             LetterboxdResult(cached, fromCache = true, savedAt = if (cache.exists()) cache.lastModified() else 0L, error = "Couldn't reach Letterboxd (${e.javaClass.simpleName}).")
         }
