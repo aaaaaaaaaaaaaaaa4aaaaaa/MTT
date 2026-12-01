@@ -20,6 +20,8 @@ enum class VoicePreset(val label: String, val pitch: Float, val rate: Float) {
     FILM_CRITIC("Film Critic Monologue", 0.9f, 0.88f),
     ROOT_GLITCH("Root / Glitch Mode", 0.7f, 1.12f),
     TRAILER("Trailer Voiceover", 0.62f, 0.8f),
+    /** Charlie doing his Big Steve impression: lower and more deadpan. */
+    BIG_STEVE("Big Steve", 0.76f, 0.95f),
 }
 
 /**

@@ -14,8 +14,8 @@ android {
         applicationId = "com.charlietaff.mytalkingtaff"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.4.0"
         vectorDrawables { useSupportLibrary = true }
     }
 

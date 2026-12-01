@@ -18,12 +18,14 @@ import com.charlietaff.mytalkingtaff.device.TiltSensor
 import com.charlietaff.mytalkingtaff.game.EssaySession
 import com.charlietaff.mytalkingtaff.game.FilmSession
 import com.charlietaff.mytalkingtaff.game.QuizSession
+import com.charlietaff.mytalkingtaff.game.RaceSession
 import com.charlietaff.mytalkingtaff.ui.fx.FxEvent
 import com.charlietaff.mytalkingtaff.ui.fx.ScreenShake
 import com.charlietaff.mytalkingtaff.character.CharacterController
 import com.charlietaff.mytalkingtaff.character.CharacterState
 import com.charlietaff.mytalkingtaff.character.TaffAssets
 import com.charlietaff.mytalkingtaff.character.TouchZone
+import com.charlietaff.mytalkingtaff.game.CardSession
 import com.charlietaff.mytalkingtaff.game.ChessSession
 import com.charlietaff.mytalkingtaff.content.Oracle
 import com.charlietaff.mytalkingtaff.content.Prophecy
@@ -77,6 +79,8 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val quiz = QuizSession(this)
     val film = FilmSession(this)
     val essay = EssaySession(this)
+    val race = RaceSession(this)
+    val cards = CardSession(this)
 
     private val _fx = MutableSharedFlow<FxEvent>(extraBufferCapacity = 16)
     val fxEvents: SharedFlow<FxEvent> = _fx
@@ -236,6 +240,11 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
                 character.say(TaffLines.pick(TaffLines.achievement))
             }
         }
+    }
+
+    /** Pop a toast card at the top of the screen. */
+    fun toast(title: String, body: String, emoji: String = "\uD83E\uDD8A") {
+        _toasts.tryEmit(Toast(title, body, emoji))
     }
 
     fun addCoins(amount: Int, reason: String) {
@@ -415,6 +424,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             VoicePreset.FILM_CRITIC -> "A bold, meditative piece. The cinematography? Sublime. Four stars."
             VoicePreset.ROOT_GLITCH -> "Access granted. Root shell open. All your base are belong to the Foxes."
             VoicePreset.TRAILER -> "In a world… where one fox… dared to dream."
+            VoicePreset.BIG_STEVE -> "Big Steve here. Ten thousand followers. Half a star for your taste."
         }
         perform(if (preset == VoicePreset.ROOT_GLITCH) CharacterState.HACKER_SMUG else CharacterState.TALKING, line, null, Buzz.TAP, 2600, preset)
     }
@@ -437,11 +447,13 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         if (!isForeground) {
             quiz.onAppForeground(false)
             essay.onAppForeground(false)
+            race.onAppForeground(false)
             saveMeters()
             tilt.stop()
         } else {
             quiz.onAppForeground(true)
             essay.onAppForeground(true)
+            race.onAppForeground(true)
             if (_player.value.parallax) tilt.start()
         }
         syncEcho()
@@ -542,6 +554,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             VoicePreset.FILM_CRITIC -> CharacterState.THINKING
             VoicePreset.TRAILER -> CharacterState.CELEBRATING
             VoicePreset.STANDARD -> CharacterState.TALKING
+            VoicePreset.BIG_STEVE -> CharacterState.HACKER_SMUG
         }
         if (preset == VoicePreset.TRAILER) character.punchIn(1.2f, 2000)
         perform(state, clean, null, Buzz.TAP, maxOf(2500L, clean.length * 80L), preset)
@@ -605,6 +618,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         chess.cancel()
         quiz.cancel()
         essay.cancel()
+        race.cancel()
         echo.stop()
         shake.stop()
         tilt.stop()

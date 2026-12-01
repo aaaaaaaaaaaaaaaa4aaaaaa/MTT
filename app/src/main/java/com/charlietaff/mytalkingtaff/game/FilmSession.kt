@@ -13,7 +13,10 @@ import com.charlietaff.mytalkingtaff.character.Prop
 import com.charlietaff.mytalkingtaff.content.ShowLines
 import com.charlietaff.mytalkingtaff.content.TaffLines
 import com.charlietaff.mytalkingtaff.device.Buzz
+import com.charlietaff.mytalkingtaff.film.BigSteve
 import com.charlietaff.mytalkingtaff.film.Film
+import com.charlietaff.mytalkingtaff.film.LetterboxdClient
+import com.charlietaff.mytalkingtaff.film.LetterboxdResult
 import com.charlietaff.mytalkingtaff.film.FilmTakes
 import com.charlietaff.mytalkingtaff.film.Pitch
 import com.charlietaff.mytalkingtaff.film.PitchGenerator
@@ -54,6 +57,16 @@ class FilmSession(private val vm: TaffViewModel) {
     var trailerPlaying by mutableStateOf(false)
         private set
 
+    // ---- Big Steve ----
+    /** Steve's counter-rating to the last hot take. */
+    var steveTake by mutableStateOf<BigSteve.CounterTake?>(null)
+        private set
+    var diary by mutableStateOf<LetterboxdResult?>(null)
+        private set
+    var diaryLoading by mutableStateOf(false)
+        private set
+    private val letterboxd by lazy { LetterboxdClient(vm.getApplication()) }
+
     private var job: Job? = null
     private var deck = QuestionDeck(categories = setOf(QuizCategory.CINEMA))
 
@@ -63,6 +76,7 @@ class FilmSession(private val vm: TaffViewModel) {
         job = vm.viewModelScope.launch {
             spinning = true
             film = null
+            steveTake = null
             vm.character.showProp(Prop.FILM_STRIP, 2600)
             vm.perform(CharacterState.THINKING, TaffLines.pick(ShowLines.filmRouletteSpin), Sfx.PROJECTOR, Buzz.TAP, 2200, VoicePreset.FILM_CRITIC)
             // Decelerating reel: fast flicks that slow to a stop.
@@ -89,6 +103,15 @@ class FilmSession(private val vm: TaffViewModel) {
             }
             vm.perform(state, FilmTakes.monologue(pick), null, Buzz.THUD, 7000, VoicePreset.FILM_CRITIC)
             vm.mutate { it.inc(Stat.FILM_TAKES) }
+            // Big Steve answers once Charlie has finished his monologue.
+            delay(800)
+            while (vm.tts.speaking.value) delay(150)
+            delay(400)
+            val counter = BigSteve.counterTake(pick)
+            steveTake = counter
+            vm.sfx.play(Sfx.POP)
+            val steveState = if (counter.halfStars == pick.rating) CharacterState.TALKING else CharacterState.ANNOYED
+            vm.perform(steveState, counter.line, null, Buzz.TAP, 4000, VoicePreset.BIG_STEVE)
         }
     }
 
@@ -154,6 +177,16 @@ class FilmSession(private val vm: TaffViewModel) {
             // Rough read time for the trailer voice; the TTS "speaking" flag also ends it.
             delay((p.voiceover.length * 85L).coerceIn(4000L, 14000L))
             trailerPlaying = false
+        }
+    }
+
+    /** Load Big Steve's recent Letterboxd diary (falls back to the offline cache). */
+    fun loadDiary(force: Boolean = false) {
+        if (diaryLoading || (diary != null && !force)) return
+        diaryLoading = true
+        vm.viewModelScope.launch {
+            diary = letterboxd.load()
+            diaryLoading = false
         }
     }
 

@@ -7,7 +7,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import com.charlietaff.mytalkingtaff.R
+import com.charlietaff.mytalkingtaff.film.BigSteve
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +90,7 @@ fun FilmScreen(vm: TaffViewModel) {
         val panel: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
                 TabRow(selectedTabIndex = tab, containerColor = Color(0xFF14060C), contentColor = Color(0xFFFF4D6D)) {
-                    listOf("🎞️ Hot Takes", "🎬 Director's Cut", "💡 Scene Pitch").forEachIndexed { i, label ->
+                    listOf("🎞️ Takes", "🎬 Trivia", "💡 Pitch", "⭐ Big Steve").forEachIndexed { i, label ->
                         Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label, fontSize = 12.sp, maxLines = 1) })
                     }
                 }
@@ -96,7 +105,8 @@ fun FilmScreen(vm: TaffViewModel) {
                     when (tab) {
                         0 -> HotTakes(f, player.stat(Stat.FILM_TAKES))
                         1 -> DirectorsCut(f)
-                        else -> ScenePitch(f, player.stat(Stat.PITCHES))
+                        2 -> ScenePitch(f, player.stat(Stat.PITCHES))
+                        else -> BigSteveCorner(f)
                     }
                 }
             }
@@ -143,6 +153,20 @@ private fun HotTakes(f: FilmSession, count: Int) {
                     Text("Dir. ${film.director}", color = TaffColors.Muted, fontSize = 13.sp, fontStyle = FontStyle.Italic)
                     RatingBar(film.rating)
                     Text("“${film.take}”", color = Color.White, fontSize = 14.sp)
+                }
+            }
+        }
+        f.steveTake?.let { t ->
+            androidx.compose.runtime.key(t.line) {
+                Row(
+                    Modifier.fillMaxWidth().springIn().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C2233)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SteveAvatar(Modifier.size(44.dp))
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text("Big Steve: ${t.stars}", color = Color(0xFF00E054), fontWeight = FontWeight.Bold)
+                        Text(t.line, color = Color.White, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -229,5 +253,74 @@ private fun ScenePitch(f: FilmSession, count: Int) {
         }
         Pill(if (f.trailerPlaying) "🎥 Rolling trailer…" else "💡 Pitch me a film", Modifier.fillMaxWidth().height(50.dp), color = Color(0xFFFFC72C), textColor = Color.Black, enabled = !f.trailerPlaying) { f.generatePitch() }
         Text("Pitches greenlit: $count", color = TaffColors.Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+fun SteveAvatar(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.big_steve_head),
+        contentDescription = "Big Steve",
+        modifier = modifier.clip(CircleShape).border(2.dp, Color(0xFF00E054), CircleShape),
+    )
+}
+
+/** Big Steve's corner: his Letterboxd profile and recent diary, pulled from the public feed. */
+@Composable
+private fun BigSteveCorner(f: FilmSession) {
+    val uri = LocalUriHandler.current
+    LaunchedEffect(Unit) { f.loadDiary() }
+    val d = f.diary
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SteveAvatar(Modifier.size(72.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(BigSteve.NAME, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                Text("letterboxd.com/${BigSteve.USERNAME} · ${BigSteve.FOLLOWERS_LABEL}", color = Color(0xFF00E054), fontSize = 12.sp)
+                Text("Charlie's film rival. Rates everything in half-stars.", color = TaffColors.Muted, fontSize = 11.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill("Open on Letterboxd", Modifier.weight(1f), color = Color(0xFF00E054), textColor = Color.Black) { runCatching { uri.openUri(BigSteve.PROFILE_URL) } }
+            Pill(if (f.diaryLoading) "Loading…" else "\u21BB Refresh", enabled = !f.diaryLoading) { f.loadDiary(force = true) }
+        }
+        Text("Recent diary", color = Color.White, fontWeight = FontWeight.Bold)
+        when {
+            d == null && f.diaryLoading -> Text("Fetching Big Steve's latest logs…", color = TaffColors.Muted, fontSize = 13.sp)
+            d == null -> Text("Tap Refresh to load his diary.", color = TaffColors.Muted, fontSize = 13.sp)
+            else -> {
+                if (d.fromCache) {
+                    Text(
+                        (d.error ?: "Offline.") + if (d.entries.isNotEmpty()) " Showing the last saved copy." else "",
+                        color = Color(0xFFFFB74D), fontSize = 11.sp,
+                    )
+                } else if (d.error != null) {
+                    Text(d.error, color = Color(0xFFFFB74D), fontSize = 11.sp)
+                }
+                d.entries.forEachIndexed { i, e ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .springIn(i)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1C2233))
+                            .clickable { runCatching { uri.openUri(e.link) } }
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                e.filmTitle + (e.filmYear?.let { " ($it)" } ?: ""),
+                                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                            )
+                            Text(e.stars, color = Color(0xFF00E054), fontSize = 14.sp)
+                        }
+                        val meta = listOfNotNull(e.watchedDate?.let { "Watched $it" }, if (e.rewatch) "Rewatch" else null).joinToString(" · ")
+                        if (meta.isNotEmpty()) Text(meta, color = TaffColors.Muted, fontSize = 11.sp)
+                        if (e.review.isNotBlank()) Text(e.review, color = Color(0xDDFFFFFF), fontSize = 12.sp, maxLines = 4)
+                    }
+                }
+            }
+        }
     }
 }
