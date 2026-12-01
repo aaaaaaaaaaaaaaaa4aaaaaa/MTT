@@ -1,0 +1,18 @@
+{
+  "base": "ben_front",
+  "airborne": "ben_front",
+  "turntable": ["ben_front", "ben_flip"],
+  "renders": {
+    "ben_front": { "facing": "front", "eyeL": [0.234, 0.303], "eyeR": [0.517, 0.292], "eyeSize": 0.085, "mouth": [0.376, 0.466], "headTop": [0.5, 0.01], "neck": [0.45, 0.60], "faceW": 0.78 },
+    "ben_flip":  { "facing": "front", "eyeL": [0.483, 0.292], "eyeR": [0.766, 0.303], "eyeSize": 0.085, "mouth": [0.624, 0.466], "headTop": [0.5, 0.01], "neck": [0.55, 0.60], "faceW": 0.78 }
+  },
+  "states": {
+    "IDLE": { "renders": ["ben_front"] },
+    "TALKING": { "renders": ["ben_front"] },
+    "CELEBRATING": { "renders": ["ben_flip", "ben_front"] },
+    "HACKER_SMUG": { "renders": ["ben_flip", "ben_front"] },
+    "THINKING": { "renders": ["ben_flip", "ben_front"] },
+    "ANNOYED": { "renders": ["ben_front"] },
+    "HYPED": { "renders": ["ben_front"] }
+  }
+}

@@ -228,9 +228,9 @@ object Achievements {
             com.charlietaff.mytalkingtaff.essay.EssayContent.topics.count { t -> it.stat(Stat.essayPb(t.id)) > 0 } to com.charlietaff.mytalkingtaff.essay.EssayContent.topics.size
         },
         Achievement("essay_focus", "Unbothered", "Ignore 50 essay distractions", 60) { it.stat(Stat.ESSAY_IGNORED).coerceAtMost(50) to 50 },
-        Achievement("race_win", "Steve Slayer", "Beat Big Steve in a race", 60) { it.stat(Stat.RACE_WINS).coerceAtMost(1) to 1 },
-        Achievement("race_clean", "Clean Lap", "Beat Big Steve without hitting anything", 120) { it.stat(Stat.RACE_CLEAN_WINS).coerceAtMost(1) to 1 },
-        Achievement("race_5", "Grand Prix", "Beat Big Steve 5 times", 150) { it.stat(Stat.RACE_WINS).coerceAtMost(5) to 5 },
+        Achievement("race_win", "Podium Taff", "Beat Ben in a race", 60) { it.stat(Stat.RACE_WINS).coerceAtMost(1) to 1 },
+        Achievement("race_clean", "Clean Lap", "Beat Ben without hitting anything", 120) { it.stat(Stat.RACE_CLEAN_WINS).coerceAtMost(1) to 1 },
+        Achievement("race_5", "Grand Prix", "Beat Ben 5 times", 150) { it.stat(Stat.RACE_WINS).coerceAtMost(5) to 5 },
         Achievement("first_pack", "First Squish", "Open your first card pack", 20) { it.stat(Stat.CARD_PACKS).coerceAtMost(1) to 1 },
         Achievement("packs_25", "Box Breaker", "Open 25 card packs", 100) { it.stat(Stat.CARD_PACKS).coerceAtMost(25) to 25 },
         Achievement("cards_25", "Collector", "Collect 25 different cards", 100) { it.uniqueCards.coerceAtMost(25) to 25 },

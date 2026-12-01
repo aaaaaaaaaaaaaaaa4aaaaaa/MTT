@@ -1,6 +1,6 @@
 package com.charlietaff.mytalkingtaff.content
 
-/** What Charlie (and Charlie doing Big Steve) says while you open packs and battle. */
+/** What Charlie (and Charlie doing Ben) says while you open packs and battle. */
 object CardLines {
     val openPack = listOf("Open Taff up!", "What Taff will YOU get to squish?", "Box time. Steady hands.", "Lid up. Hype on.")
     val dupe = listOf("Dupe. Squish it for coins.", "Got that one already. Squish time.", "Spare! That's coin money.")
@@ -24,8 +24,8 @@ object CardLines {
     val rivalWinsBattle = listOf("Top Taff! Better luck next pack.", "Beaten. Open more packs, duck.")
     val drawBattle = listOf("A draw! Like a nil-nil at Burnley.")
 
-    val steveWinsRound = listOf("Half a star for that card of yours.", "Stats don't lie. Neither do my reviews.", "Round to Steve. Log it.")
-    val steveLosesRound = listOf("That card's overrated. One star.", "Fine. You took that one. Rewatch pending.", "Scandalous. I'm leaving a review.")
-    val steveWinsBattle = listOf("Big Steve wins. Five stars. Masterpiece.", "Another win for the critic. Rate my deck.")
-    val steveLosesBattle = listOf("You beat me?! I'm logging this as horror.", "Rematch. This review is unpublished.")
+    val benWinsRound = listOf("Half a star for that card of yours.", "Stats don't lie. Neither do my reviews.", "Round to Ben. Log it.")
+    val benLosesRound = listOf("That card's overrated. One star.", "Fine. You took that one. Rewatch pending.", "Scandalous. I'm leaving a review.")
+    val benWinsBattle = listOf("Ben wins. Five stars. Masterpiece.", "Another win for the critic. Rate my deck.")
+    val benLosesBattle = listOf("You beat me?! I'm logging this as horror.", "Rematch. This review is unpublished.")
 }

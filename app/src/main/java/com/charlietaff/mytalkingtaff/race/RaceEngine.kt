@@ -10,7 +10,7 @@ enum class ObstacleType(val bad: Boolean) { CONE(true), OIL(true), PUDDLE(true),
 /** Something on the track. [x] is lateral position, -1 (left kerb) .. 1 (right kerb). */
 data class Obstacle(val id: Int, val distance: Float, val x: Float, val type: ObstacleType)
 
-enum class Driver { PLAYER, STEVE }
+enum class Driver { PLAYER, BEN }
 
 class Racer(val who: Driver, startX: Float) {
     var distance = 0f
@@ -36,20 +36,20 @@ sealed class RaceEvent {
 }
 
 /**
- * Top-down kart race: you vs Big Steve. Pure Kotlin (no Android) so it can be unit-tested.
+ * Top-down kart race: you vs Ben. Pure Kotlin (no Android) so it can be unit-tested.
  * Distances are metres, time is seconds. Call [step] every frame with the player's target lane.
  */
 class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
     private val random = Random(seed)
     val obstacles: List<Obstacle>
     val player = Racer(Driver.PLAYER, -0.33f)
-    val steve = Racer(Driver.STEVE, 0.33f)
+    val ben = Racer(Driver.BEN, 0.33f)
     var time = 0f; private set
     var leader = Driver.PLAYER; private set
-    /** Steve's current lane choice, smoothed. */
-    private var steveTarget = 0.33f
-    private var steveRethink = 0f
-    private var steveCommitted = HashSet<Int>()
+    /** Ben's current lane choice, smoothed. */
+    private var benTarget = 0.33f
+    private var benRethink = 0f
+    private var benCommitted = HashSet<Int>()
 
     init {
         val list = ArrayList<Obstacle>()
@@ -81,13 +81,13 @@ class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
     val playerTouched: Set<Int> get() = player.touched
 
     val over: Boolean get() = player.finished
-    val playerWon: Boolean get() = player.finished && (steve.finishTime?.let { player.finishTime!! <= it } ?: true)
+    val playerWon: Boolean get() = player.finished && (ben.finishTime?.let { player.finishTime!! <= it } ?: true)
 
     fun topSpeed(r: Racer): Float {
-        var top = if (r.who == Driver.PLAYER) PLAYER_TOP else STEVE_TOP
-        if (r.who == Driver.STEVE) {
+        var top = if (r.who == Driver.PLAYER) PLAYER_TOP else BEN_TOP
+        if (r.who == Driver.BEN) {
             // Light rubber-banding keeps races close without feeling scripted.
-            val gap = steve.distance - player.distance
+            val gap = ben.distance - player.distance
             top *= when {
                 gap > 90f -> 0.92f
                 gap > 40f -> 0.97f
@@ -108,11 +108,11 @@ class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
         if (over) return emptyList()
         val events = ArrayList<RaceEvent>()
         time += dt
-        thinkSteve(dt)
+        thinkBen(dt)
         move(player, playerTargetX, dt, events)
-        move(steve, steveTarget, dt, events)
-        val newLeader = if (player.distance >= steve.distance) Driver.PLAYER else Driver.STEVE
-        if (newLeader != leader && abs(player.distance - steve.distance) > 1f) {
+        move(ben, benTarget, dt, events)
+        val newLeader = if (player.distance >= ben.distance) Driver.PLAYER else Driver.BEN
+        if (newLeader != leader && abs(player.distance - ben.distance) > 1f) {
             leader = newLeader
             events.add(RaceEvent.LeadChange(newLeader))
         }
@@ -149,7 +149,7 @@ class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
         for (o in obstacles) {
             if (o.distance < before - 2f || o.distance > r.distance + 2f) continue
             if (o.id in r.touched || abs(o.x - r.x) > HIT_WIDTH) continue
-            if (o.type == ObstacleType.COIN && r.who == Driver.STEVE) continue
+            if (o.type == ObstacleType.COIN && r.who == Driver.BEN) continue
             r.touched += o.id
             when (o.type) {
                 ObstacleType.CONE -> { r.speed *= 0.55f; r.stunT = 0.5f; r.hits++ }
@@ -168,20 +168,20 @@ class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
         }
     }
 
-    /** Steve looks ~40 m ahead and picks the lane with the best cost; he sometimes misjudges. */
-    private fun thinkSteve(dt: Float) {
-        steveRethink -= dt
-        if (steveRethink > 0f) return
-        steveRethink = 0.25f
+    /** Ben looks ~40 m ahead and picks the lane with the best cost; he sometimes misjudges. */
+    private fun thinkBen(dt: Float) {
+        benRethink -= dt
+        if (benRethink > 0f) return
+        benRethink = 0.25f
         val lanes = floatArrayOf(-0.62f, 0f, 0.62f)
-        val ahead = obstacles.filter { it.distance > steve.distance + 4f && it.distance < steve.distance + STEVE_LOOKAHEAD }
-        var best = steveTarget
+        val ahead = obstacles.filter { it.distance > ben.distance + 4f && it.distance < ben.distance + BEN_LOOKAHEAD }
+        var best = benTarget
         var bestCost = Float.MAX_VALUE
         for (lane in lanes) {
-            var cost = abs(lane - steve.x) * 0.5f
+            var cost = abs(lane - ben.x) * 0.5f
             for (o in ahead) {
                 if (abs(o.x - lane) > HIT_WIDTH + 0.08f) continue
-                val near = 1f - (o.distance - steve.distance) / STEVE_LOOKAHEAD
+                val near = 1f - (o.distance - ben.distance) / BEN_LOOKAHEAD
                 cost += when (o.type) {
                     ObstacleType.CONE -> 3f
                     ObstacleType.OIL -> 4f
@@ -194,23 +194,23 @@ class RaceEngine(val trackLength: Float = 3000f, seed: Int = Random.nextInt()) {
         }
         // Human error: now and then he commits to a lane without seeing the next hazard.
         val firstBad = ahead.firstOrNull { it.type.bad }
-        if (firstBad != null && firstBad.id !in steveCommitted) {
-            steveCommitted += firstBad.id
-            if (random.nextFloat() < STEVE_MISTAKE) return
+        if (firstBad != null && firstBad.id !in benCommitted) {
+            benCommitted += firstBad.id
+            if (random.nextFloat() < BEN_MISTAKE) return
         }
-        steveTarget = best
+        benTarget = best
     }
 
     companion object {
         const val PLAYER_TOP = 62f
-        const val STEVE_TOP = 59.5f
+        const val BEN_TOP = 59.5f
         const val ACCEL = 20f
         const val MIN_SPEED = 8f
         const val BOOST_MULT = 1.35f
         const val STEER = 2.6f
         const val HIT_WIDTH = 0.26f
-        const val STEVE_MISTAKE = 0.25f
-        const val STEVE_LOOKAHEAD = 40f
+        const val BEN_MISTAKE = 0.25f
+        const val BEN_LOOKAHEAD = 40f
 
         fun formatTime(seconds: Float): String {
             val cs = (seconds * 100).toInt()

@@ -18,6 +18,10 @@ fun CharlieView(
     subtitles: Boolean = true,
     lighting: Lighting = Lighting.Neutral,
 ) {
+    if (vm.hero == com.charlietaff.mytalkingtaff.Hero.BEN) {
+        BenView(vm, modifier, lighting, if (interactive) vm::onPoke else null)
+        return
+    }
     val player by vm.player.collectAsStateWithLifecycle()
     val speaking by vm.tts.speaking.collectAsStateWithLifecycle()
     val pulse by vm.tts.wordPulse.collectAsStateWithLifecycle()

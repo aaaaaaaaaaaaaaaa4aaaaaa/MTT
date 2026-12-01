@@ -126,7 +126,7 @@ private fun PacksTab(vm: TaffViewModel, cs: CardSession, p: PlayerState) {
                 )
             }
         }
-        vm.character.subtitle?.let {
+        vm.speaker.subtitle?.let {
             Text(it, color = Color.White, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0x33FFFFFF)).padding(8.dp))
         }
         PackType.entries.forEachIndexed { i, type ->
@@ -188,7 +188,7 @@ private fun PackOpeningOverlay(vm: TaffViewModel, cs: CardSession) {
         if (!tearing) return@LaunchedEffect
         vm.sfx.play(Sfx.WHOOSH)
         vm.haptics.buzz(com.charlietaff.mytalkingtaff.device.Buzz.RUMBLE)
-        vm.character.shake(500)
+        vm.speaker.shake(500)
         vm.fx(FxEvent.Sparks(0.5f, 0.4f))
         delay(650)
         stage = 1
@@ -211,7 +211,7 @@ private fun PackOpeningOverlay(vm: TaffViewModel, cs: CardSession) {
     ) {
         // Charlie reacts in the corner.
         CharlieView(vm, Modifier.align(Alignment.TopEnd).size(100.dp, 120.dp), subtitles = false)
-        vm.character.subtitle?.let {
+        vm.speaker.subtitle?.let {
             Text(
                 it, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 16.dp, end = 112.dp),

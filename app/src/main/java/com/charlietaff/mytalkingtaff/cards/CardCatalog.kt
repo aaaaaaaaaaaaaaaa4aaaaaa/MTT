@@ -23,7 +23,7 @@ enum class CardStat(val label: String, val emoji: String) {
 
 enum class CardSet(val label: String, val emoji: String) {
     CHARLIE("Charlie Taff", "🦊"),
-    STEVE("Big Steve", "⭐"),
+    BEN("Ben", "🏎️"),
     MOMENTS("Moments", "📸"),
     PRINTS("Taff Prints", "🧊"),
     MATCHDAY("Matchday", "⚽"),
@@ -98,7 +98,7 @@ private fun statsFor(r: Rarity, w: IntArray): Stats {
     return Stats(f(0), f(1), f(2), f(3))
 }
 
-/** All 65 collectible cards. Order is the card number. */
+/** All 67 collectible cards. Order is the card number. */
 object CardCatalog {
     val all: List<Card> = build()
     val byId: Map<String, Card> = all.associateBy { it.id }
@@ -113,7 +113,7 @@ object CardCatalog {
             list.add(Card(id, name, set, rarity, art, statsFor(rarity, w), flavour, list.size + 1))
         }
         fun w(b: Int, p: Int, br: Int, h: Int) = intArrayOf(b, p, br, h)
-        val C = CardSet.CHARLIE; val S = CardSet.STEVE; val M = CardSet.MOMENTS; val P = CardSet.PRINTS
+        val C = CardSet.CHARLIE; val S = CardSet.BEN; val M = CardSet.MOMENTS; val P = CardSet.PRINTS
         val MD = CardSet.MATCHDAY; val K = CardSet.KALI; val CI = CardSet.CINEMA; val A = CardSet.ARCADE
         val B = Rarity.BLUE; val SI = Rarity.SILVER; val PU = Rarity.PURPLE; val O = Rarity.ORANGE
 
@@ -129,15 +129,17 @@ object CardCatalog {
         add("charlie_vardy", "Vardy Party Charlie", C, PU, cutout("taff_three_quarter", GOLD_BG, sticker = "🎉"), w(3, 3, 1, 5), "Jamie Vardy's having a party!")
         add("charlie_root", "Root Overclock Charlie", C, O, cutout("taff_front", GREEN_BG, 0xFF00FF66, 0.22f, "⚡"), w(3, 3, 5, 4), "sudo make me a legend.")
         add("charlie_5000", "Five Thousand To One", C, O, cutout("taff_three_quarter", GOLD_BG, sticker = "🏆"), w(4, 3, 4, 5), "Never forget. Never.")
+        add("charlie_616", "Earth 616 Charlie", C, PU, cutout("taff_three_quarter", PURPLE_BG, sticker = "\uD83C\uDF0C"), w(3, 2, 4, 4), "I have no enemies. Only rivals who lose.")
+        add("charlie_10k", "Ten Thousand Followers", C, O, cutout("taff_front", GOLD_BG, sticker = "\u2B50"), w(4, 2, 5, 5), "Ten thousand followers can't be wrong.")
 
-        // ---- Big Steve (photos) ----
-        add("steve_head", "Steve, Formal", S, B, cutout("big_steve_head", BLUE_BG), w(2, 2, 2, 3), "Dressed for the occasion. Judging yours.")
-        add("steve_rival", "The Rival", S, B, photo("card_steve_portrait", RED_BG, fit = true), w(3, 2, 2, 2), "Rates everything in half-stars.")
-        add("steve_portrait", "Big Steve", S, SI, photo("card_steve_portrait", DARK_BG, fit = true), w(3, 2, 3, 2), "Half a star. Maximum confidence.")
-        add("steve_halfstar", "Half-Star Review", S, SI, photo("card_steve_portrait", GREEN_BG, fit = true, sticker = "½★"), w(5, 1, 4, 2), "Even Paddington 2 lost a star.")
-        add("steve_racer", "Pole Position Steve", S, PU, photo("card_steve_portrait", ORANGE_BG, fit = true, sticker = "🏎️"), w(2, 6, 2, 3), "Knows the track. Ignores the cones.")
-        add("steve_critic", "Letterboxd Legend", S, PU, photo("card_steve_portrait", GREEN_BG, fit = true, sticker = "★★★★★"), w(3, 1, 6, 3), "A masterpiece, apparently. Of his own taste.")
-        add("steve_10k", "Ten Thousand Followers", S, O, photo("card_steve_portrait", GOLD_BG, fit = true, sticker = "⭐"), w(4, 2, 5, 5), "Ten thousand followers can't be wrong.")
+        // ---- Ben (go-karts, AI, Brighton) ----
+        add("ben_head", "Ben, Formal", S, B, cutout("ben_head", BLUE_BG), w(2, 2, 3, 2), "Dressed for the occasion. Judging yours.")
+        add("ben_rival", "The Rival", S, B, photo("card_ben_portrait", RED_BG, fit = true), w(3, 2, 2, 2), "Brake late, win late.")
+        add("ben_portrait", "Ben", S, SI, cutout("ben_front", DARK_BG), w(3, 2, 3, 2), "Seagulls, karts and a very confident chatbot.")
+        add("ben_albion", "Up The Albion", S, SI, cutout("ben_front", BLUE_BG, sticker = "\uD83D\uDD35\u26AA"), w(4, 2, 2, 4), "Blue and white stripes. Sussex by the sea.")
+        add("ben_racer", "Pole Position Ben", S, PU, cutout("ben_front", ORANGE_BG, sticker = "\uD83C\uDFCE\uFE0F"), w(2, 6, 2, 3), "Knows the track. Ignores the cones.")
+        add("ben_ai", "Prompt Engineer Ben", S, PU, cutout("ben_front", GREEN_BG, 0xFF00FF88, 0.12f, "\uD83E\uDD16"), w(2, 1, 6, 3), "Ninety percent prompts. Ten percent hallucination.")
+        add("ben_champion", "Chequered Flag Ben", S, O, cutout("ben_front", GOLD_BG, sticker = "\uD83C\uDFC1"), w(4, 5, 4, 5), "Pole, fastest lap and a Seagulls win. Perfect weekend.")
 
         // ---- Moments (photos, titled by scene) ----
         add("moment_night", "Night Out", M, B, photo("card_night_solo", DARK_BG, focusY = 0.35f), w(2, 2, 2, 3), "Golden hour. Suit game strong.")
@@ -195,7 +197,7 @@ object CardCatalog {
         add("arc_voice", "Voice Lab Mic", A, B, icon("🗣️", PURPLE_BG), w(5, 1, 1, 3), "Make Taff say it.")
         add("arc_knight", "Foxes Gambit Knight", A, SI, icon("♞︎", BLUE_BG), w(1, 2, 6, 1), "L-shaped. Sneaky. Underrated.")
         add("arc_pen", "Penalty Spot", A, SI, icon("⚽", GREEN_BG), w(1, 3, 2, 4), "Chat shit, get saved.")
-        add("arc_kart", "Steve's Kart", A, PU, icon("🏎️", GREEN_BG), w(2, 6, 2, 3), "Oil! Who directed this track?")
+        add("arc_kart", "Ben's Kart", A, PU, icon("🏎️", GREEN_BG), w(2, 6, 2, 3), "Oil! Who directed this track?")
         add("arc_chase", "The Chase", A, PU, icon("⏱️", PURPLE_BG), w(3, 3, 5, 2), "Two clocks. One Taff.")
 
         return list

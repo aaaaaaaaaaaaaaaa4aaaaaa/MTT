@@ -214,24 +214,24 @@ class CardSession(private val vm: TaffViewModel) {
     // ------------------------------------------------------------------ battles
 
     fun onBattleStart(rival: Rival) {
-        val preset = if (rival == Rival.STEVE) VoicePreset.BIG_STEVE else VoicePreset.STANDARD
+        val preset = if (rival == Rival.BEN) VoicePreset.BEN else VoicePreset.STANDARD
         vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(CardLines.battleStart), Sfx.WHISTLE, Buzz.TAP, 2400, preset)
     }
 
     fun onBattleRound(rival: Rival, r: RoundResult) {
-        val steve = rival == Rival.STEVE
-        val preset = if (steve) VoicePreset.BIG_STEVE else VoicePreset.STANDARD
+        val ben = rival == Rival.BEN
+        val preset = if (ben) VoicePreset.BEN else VoicePreset.STANDARD
         when (r.winner) {
             BattleSide.PLAYER -> {
                 vm.sfx.play(Sfx.CORRECT)
                 vm.haptics.buzz(Buzz.TAP)
                 vm.fx(FxEvent.Sparks(0.3f, 0.45f, Color(0xFF00FF88)))
-                vm.perform(CharacterState.ANNOYED, TaffLines.pick(if (steve) CardLines.steveLosesRound else CardLines.playerWinsRound), null, null, 1800, preset)
+                vm.perform(CharacterState.ANNOYED, TaffLines.pick(if (ben) CardLines.benLosesRound else CardLines.playerWinsRound), null, null, 1800, preset)
             }
             BattleSide.RIVAL -> {
                 vm.sfx.play(Sfx.WRONG)
                 vm.haptics.buzz(Buzz.THUD)
-                vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(if (steve) CardLines.steveWinsRound else CardLines.rivalWinsRound), null, null, 1800, preset)
+                vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(if (ben) CardLines.benWinsRound else CardLines.rivalWinsRound), null, null, 1800, preset)
             }
             null -> {
                 vm.sfx.play(Sfx.BEEP)
@@ -253,16 +253,16 @@ class CardSession(private val vm: TaffViewModel) {
             n
         }
         vm.addCoins(coins, "Top Taff vs ${rival.label} (${difficulty.label})")
-        val steve = rival == Rival.STEVE
-        val preset = if (steve) VoicePreset.BIG_STEVE else VoicePreset.STANDARD
+        val ben = rival == Rival.BEN
+        val preset = if (ben) VoicePreset.BEN else VoicePreset.STANDARD
         when (outcome) {
             BattleOutcome.WIN -> {
                 vm.celebrate(Sfx.CHEER)
-                vm.perform(CharacterState.ANNOYED, TaffLines.pick(if (steve) CardLines.steveLosesBattle else CardLines.playerWinsBattle), null, Buzz.GOAL, 3500, preset)
+                vm.perform(CharacterState.ANNOYED, TaffLines.pick(if (ben) CardLines.benLosesBattle else CardLines.playerWinsBattle), null, Buzz.GOAL, 3500, preset)
             }
             BattleOutcome.LOSE -> {
                 vm.slam(0.5f)
-                vm.perform(CharacterState.CELEBRATING, TaffLines.pick(if (steve) CardLines.steveWinsBattle else CardLines.rivalWinsBattle), null, null, 3500, preset)
+                vm.perform(CharacterState.CELEBRATING, TaffLines.pick(if (ben) CardLines.benWinsBattle else CardLines.rivalWinsBattle), null, null, 3500, preset)
             }
             BattleOutcome.DRAW -> vm.perform(CharacterState.THINKING, TaffLines.pick(CardLines.drawBattle), Sfx.WHISTLE, Buzz.THUD, 2500, preset)
         }

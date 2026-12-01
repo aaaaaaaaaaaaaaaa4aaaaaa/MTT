@@ -12,7 +12,7 @@ data class LetterboxdEntry(
     /** Review text with HTML removed (may be empty). */
     val review: String,
 ) {
-    val stars: String get() = rating?.let { BigSteve.starString((it * 2).toInt()) } ?: ""
+    val stars: String get() = rating?.let { CharlieBoxd.starString((it * 2).toInt()) } ?: ""
 }
 
 /**

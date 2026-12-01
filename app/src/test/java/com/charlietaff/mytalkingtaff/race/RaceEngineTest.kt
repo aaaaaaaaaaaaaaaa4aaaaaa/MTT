@@ -58,7 +58,7 @@ class RaceEngineTest {
         assertTrue(events.any { it is RaceEvent.Finished && it.who == Driver.PLAYER })
     }
 
-    @Test fun skilledDrivingBeatsSteveMostOfTheTime() {
+    @Test fun skilledDrivingBeatsBenMostOfTheTime() {
         val wins = (1..20).count { seed ->
             val e = RaceEngine(seed = seed)
             race(e) { smartTarget(it) }

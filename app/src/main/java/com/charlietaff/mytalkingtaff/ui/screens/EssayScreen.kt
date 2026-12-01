@@ -144,7 +144,7 @@ private fun RunView(vm: TaffViewModel, e: EssaySession) {
             }
         }
         // Subtitles live here so they don't cover the essay.
-        vm.character.subtitle?.let {
+        vm.speaker.subtitle?.let {
             Text(it, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {

@@ -10,7 +10,7 @@ class LetterboxdFeedTest {
     private val sample = """
         <?xml version="1.0" encoding="utf-8"?>
         <rss version="2.0" xmlns:letterboxd="https://letterboxd.com"><channel>
-        <title>Letterboxd - Big Steve</title>
+        <title>Letterboxd - Charlie</title>
         <item>
           <title>Heat, 1995 - ★★★★½</title>
           <link>https://letterboxd.com/bigsteve/film/heat-1995/</link>
@@ -54,10 +54,10 @@ class LetterboxdFeedTest {
 
     @Test fun counterTakesStayInRange() {
         FilmTakes.films.forEach { f ->
-            val t = BigSteve.counterTake(f, Random(f.title.hashCode()))
+            val t = Ben.counterTake(f, Random(f.title.hashCode()))
             assertTrue(t.halfStars in 1..10)
             assertTrue(t.line.isNotBlank())
         }
-        assertEquals("★★★½", BigSteve.starString(7))
+        assertEquals("★★★½", CharlieBoxd.starString(7))
     }
 }
