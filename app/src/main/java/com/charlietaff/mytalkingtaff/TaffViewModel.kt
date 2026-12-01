@@ -100,6 +100,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val film = FilmSession(this)
     val essay = EssaySession(this)
     val race = RaceSession(this)
+    val phone = com.charlietaff.mytalkingtaff.game.PhoneSession(this)
     val chat = com.charlietaff.mytalkingtaff.game.ChatSession(this)
     val platformer = com.charlietaff.mytalkingtaff.game.PlatformerSession(this)
     val cards = CardSession(this)
