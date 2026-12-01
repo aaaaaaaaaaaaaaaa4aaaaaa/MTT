@@ -110,8 +110,8 @@ class FilmSession(private val vm: TaffViewModel) {
             val counter = BigSteve.counterTake(pick)
             steveTake = counter
             vm.sfx.play(Sfx.POP)
-            val state = if (counter.halfStars == pick.rating) CharacterState.TALKING else CharacterState.ANNOYED
-            vm.perform(state, counter.line, null, Buzz.TAP, 4000, VoicePreset.BIG_STEVE)
+            val steveState = if (counter.halfStars == pick.rating) CharacterState.TALKING else CharacterState.ANNOYED
+            vm.perform(steveState, counter.line, null, Buzz.TAP, 4000, VoicePreset.BIG_STEVE)
         }
     }
 
