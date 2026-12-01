@@ -173,7 +173,7 @@ private fun CashBuilderPanel(q: QuizSession) {
         Text("POT $potShown 🦊", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 20.sp, fontFamily = FontFamily.Monospace)
     }
     ClockBar(frac, q.cashMs, urgent = q.cashMs < 10_000)
-    q.question?.let { QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = !q.revealed) { i -> q.answer(i) } }
+    q.question?.let { QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = !q.revealed, host = q.hostName) { i -> q.answer(i) } }
 }
 
 @Composable
@@ -190,7 +190,7 @@ private fun ClockBar(frac: Float, ms: Long, urgent: Boolean) {
 }
 
 @Composable
-private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pickedBy: Duelist, enabled: Boolean, onPick: (Int) -> Unit) {
+private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pickedBy: Duelist, enabled: Boolean, host: String, onPick: (Int) -> Unit) {
     // Re-key on the question so each new card pops in with a spring.
     androidx.compose.runtime.key(aq.question.id) {
         Column(Modifier.fillMaxWidth().springIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,7 +216,7 @@ private fun QuestionCard(aq: AskedQuestion, picked: Int?, revealed: Boolean, pic
                     else -> Color(0xFF221455)
                 }
                 AnswerButton(
-                    label = "${'A' + i}  $opt" + if (revealed && i == picked && pickedBy == Duelist.TAFF) "   ← ${q.hostName}" else "",
+                    label = "${'A' + i}  $opt" + if (revealed && i == picked && pickedBy == Duelist.TAFF) "   ← $host" else "",
                     bg = bg,
                     enabled = enabled,
                     modifier = Modifier.springIn(i + 1),
@@ -298,7 +298,7 @@ private fun DuelPanel(q: QuizSession) {
         fontFamily = FontFamily.Monospace,
     )
     q.question?.let {
-        QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = q.turn == Duelist.PLAYER && !q.revealed) { i -> q.answer(i) }
+        QuestionCard(it, q.picked, q.revealed, q.pickedBy, enabled = q.turn == Duelist.PLAYER && !q.revealed, host = q.hostName) { i -> q.answer(i) }
     }
 }
 
