@@ -261,12 +261,15 @@ class ChessSession(private val vm: TaffViewModel) {
                     resultText = "You beat Charlie on ${tier.label}!"
                     vm.mutate { it.inc(Stat.chessWin(tier)) }
                     vm.addCoins(tier.coinReward, "Beat Charlie on ${tier.label}")
+                    vm.celebrate()
                     vm.character.shake()
                     vm.perform(CharacterState.ANNOYED, TaffLines.pick(TaffLines.chessPlayerWins), Sfx.BUZZER, Buzz.ERROR, 4000)
                 } else {
                     resultText = "Checkmate. Charlie wins."
                     vm.mutate { it.inc(Stat.CHESS_LOSS) }
                     vm.addCoins(2, "Consolation pint money")
+                    vm.character.showProp(com.charlietaff.mytalkingtaff.character.Prop.FLARE, 4000)
+                    vm.character.punchIn(1.3f, 1500)
                     vm.perform(CharacterState.CELEBRATING, TaffLines.pick(TaffLines.chessCharlieWins), Sfx.HORN, Buzz.GOAL, 4500)
                 }
             }

@@ -1,6 +1,17 @@
 package com.charlietaff.mytalkingtaff.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
+import com.charlietaff.mytalkingtaff.audio.VoicePreset
+import com.charlietaff.mytalkingtaff.ui.SetPiece
+import com.charlietaff.mytalkingtaff.ui.Stage
+import com.charlietaff.mytalkingtaff.ui.fx.CinemaOverlay
+import com.charlietaff.mytalkingtaff.ui.lighting
+import com.charlietaff.mytalkingtaff.ui.toSet
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -38,7 +49,6 @@ import com.charlietaff.mytalkingtaff.ui.CoinBadge
 import com.charlietaff.mytalkingtaff.ui.MeterBar
 import com.charlietaff.mytalkingtaff.ui.Panel
 import com.charlietaff.mytalkingtaff.ui.Pill
-import com.charlietaff.mytalkingtaff.ui.RoomBackground
 import com.charlietaff.mytalkingtaff.ui.theme.TaffColors
 
 /** The Command Den: Charlie front and centre with touch zones, meters and feeding. */
@@ -47,12 +57,23 @@ fun HomeScreen(vm: TaffViewModel, requestMic: () -> Unit) {
     val player by vm.player.collectAsStateWithLifecycle()
     val meters by vm.meters.collectAsStateWithLifecycle()
     val echoPhase by vm.echo.phase.collectAsStateWithLifecycle()
+    val tilt by vm.tilt.tilt.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
+    val set = player.roomTheme.toSet()
 
-    Box(Modifier.fillMaxSize()) {
-        RoomBackground(player.roomTheme, Modifier.fillMaxSize())
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth > 600.dp && maxWidth > maxHeight * 0.9f
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > 600.dp && maxWidth > maxHeight * 0.9f
+        // Layered set: backdrop, Charlie, desk, foreground FX. UI floats on top.
+        Stage(set, tilt, Modifier.fillMaxSize(), parallax = player.parallax) {
+            val charlieModifier = if (wide) {
+                Modifier.fillMaxHeight().fillMaxWidth(0.55f).padding(top = 12.dp, bottom = 24.dp)
+            } else {
+                Modifier.fillMaxSize().padding(top = 150.dp, bottom = 96.dp)
+            }
+            CharlieView(vm, charlieModifier, interactive = true, lighting = set.lighting())
+        }
+        if (set == SetPiece.CINEMA) CinemaOverlay(player.letterbox, player.filmGrain, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize()) {
 
             val topBar: @Composable () -> Unit = {
                 Row(
@@ -105,7 +126,7 @@ fun HomeScreen(vm: TaffViewModel, requestMic: () -> Unit) {
 
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CharlieView(vm, Modifier.weight(1.2f).fillMaxSize(), interactive = true)
+                    Spacer(Modifier.weight(1.2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         topBar()
                         meterPanel(Modifier.fillMaxWidth())
@@ -118,7 +139,7 @@ fun HomeScreen(vm: TaffViewModel, requestMic: () -> Unit) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     topBar()
                     meterPanel(Modifier.fillMaxWidth())
-                    CharlieView(vm, Modifier.weight(1f).fillMaxWidth(), interactive = true)
+                    Spacer(Modifier.weight(1f))
                     hint()
                     feedRow(Modifier.fillMaxWidth())
                 }
@@ -148,8 +169,8 @@ fun SettingsDialog(vm: TaffViewModel, requestMic: () -> Unit, onDismiss: () -> U
         dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         title = { Text("Settings") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SettingSwitch("Sound & voice", !player.muted) { vm.setMuted(!it) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SettingSwitch("Sound (master)", !player.muted) { vm.setMuted(!it) }
                 SettingSwitch("Haptics", player.haptics) { vm.setHaptics(it) }
                 SettingSwitch("Live subtitles", player.subtitles) { vm.setSubtitles(it) }
                 SettingSwitch("Talk-back (mic echo)", player.voiceEcho) {
@@ -161,9 +182,38 @@ fun SettingsDialog(vm: TaffViewModel, requestMic: () -> Unit, onDismiss: () -> U
                 Text("Voice speed: ${"%.2f".format(rate)}", fontSize = 13.sp)
                 Slider(rate, { rate = it }, valueRange = 0.6f..1.6f)
                 Text("Talk-back pitch: ${"%.2f".format(vm.echo.pitchFactor)}x", fontSize = 13.sp, color = TaffColors.Muted)
+
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text("Audio mixer", fontWeight = FontWeight.Bold)
+                MixerRow("\uD83D\uDD14 SFX", player.sfxOn, player.sfxVolume, { on -> vm.setMixer { it.copy(sfxOn = on) } }) { v -> vm.setMixer { it.copy(sfxVolume = v) } }
+                MixerRow("\uD83D\uDDE3\uFE0F Voice", player.voiceOn, player.voiceVolume, { on -> vm.setMixer { it.copy(voiceOn = on) } }) { v -> vm.setMixer { it.copy(voiceVolume = v) } }
+                MixerRow("\uD83C\uDFDF\uFE0F Ambience", player.ambienceOn, player.ambienceVolume, { on -> vm.setMixer { it.copy(ambienceOn = on) } }) { v -> vm.setMixer { it.copy(ambienceVolume = v) } }
+
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text("Voice presets (tap to preview)", fontWeight = FontWeight.Bold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    VoicePreset.entries.forEach { p -> Pill(p.label) { vm.previewVoice(p) } }
+                }
+
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text("Cinema & depth", fontWeight = FontWeight.Bold)
+                SettingSwitch("Letterbox bars", player.letterbox) { vm.setLetterbox(it) }
+                SettingSwitch("Film grain", player.filmGrain) { vm.setGrain(it) }
+                SettingSwitch("Tilt parallax", player.parallax) { vm.setParallax(it) }
             }
         },
     )
+}
+
+@Composable
+private fun MixerRow(label: String, on: Boolean, volume: Float, onToggle: (Boolean) -> Unit, onVolume: (Float) -> Unit) {
+    // Local slider state so dragging is smooth; the value is saved when the drag ends.
+    var v by remember(volume) { mutableFloatStateOf(volume) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+        Slider(v, { v = it }, onValueChangeFinished = { onVolume(v) }, enabled = on, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = onToggle)
+    }
 }
 
 @Composable

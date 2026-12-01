@@ -3,10 +3,22 @@ package com.charlietaff.mytalkingtaff
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.charlietaff.mytalkingtaff.audio.AmbienceBed
+import com.charlietaff.mytalkingtaff.audio.MixerSettings
 import com.charlietaff.mytalkingtaff.audio.Sfx
 import com.charlietaff.mytalkingtaff.audio.SfxEngine
+import com.charlietaff.mytalkingtaff.audio.SoundEngine
 import com.charlietaff.mytalkingtaff.audio.TtsEngine
 import com.charlietaff.mytalkingtaff.audio.VoiceEcho
+import com.charlietaff.mytalkingtaff.audio.VoicePreset
+import com.charlietaff.mytalkingtaff.character.Burst
+import com.charlietaff.mytalkingtaff.character.Emote
+import com.charlietaff.mytalkingtaff.character.Prop
+import com.charlietaff.mytalkingtaff.device.TiltSensor
+import com.charlietaff.mytalkingtaff.game.FilmSession
+import com.charlietaff.mytalkingtaff.game.QuizSession
+import com.charlietaff.mytalkingtaff.ui.fx.FxEvent
+import com.charlietaff.mytalkingtaff.ui.fx.ScreenShake
 import com.charlietaff.mytalkingtaff.character.CharacterController
 import com.charlietaff.mytalkingtaff.character.CharacterState
 import com.charlietaff.mytalkingtaff.character.TaffAssets
@@ -47,14 +59,23 @@ data class Toast(val title: String, val body: String, val emoji: String = "🦊"
 
 class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val store = GameStore(app)
-    val tts = TtsEngine(app)
-    val sfx = SfxEngine(app)
+    /** Central sound engine: SFX, voice (TTS presets) and ambience channels + mixer. */
+    val audio = SoundEngine(app)
+    val tts: TtsEngine get() = audio.voice
+    val sfx: SfxEngine get() = audio.sfx
     val haptics = Haptics(app)
+    val tilt = TiltSensor(app)
     val shake = ShakeDetector(app)
     val echo = VoiceEcho(app)
     val assets = TaffAssets(app)
     val character = CharacterController()
     val chess = ChessSession(this)
+    val quiz = QuizSession(this)
+    val film = FilmSession(this)
+
+    private val _fx = MutableSharedFlow<FxEvent>(extraBufferCapacity = 16)
+    val fxEvents: SharedFlow<FxEvent> = _fx
+    val screenShake = ScreenShake()
 
     private val _player = MutableStateFlow(PlayerState())
     val player: StateFlow<PlayerState> = _player
@@ -94,6 +115,10 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+        // Talk-back ducks the ambience while the mic is live or replaying.
+        viewModelScope.launch {
+            echo.phase.collect { audio.setEchoActive(it != VoiceEcho.Phase.OFF) }
+        }
         // Live meter decay + occasional idle chatter.
         viewModelScope.launch {
             var tick = 0
@@ -117,8 +142,17 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun applySettings(s: PlayerState) {
-        tts.muted = s.muted
-        sfx.muted = s.muted
+        audio.apply(
+            MixerSettings(
+                masterMuted = s.muted,
+                sfxVolume = s.sfxVolume,
+                voiceVolume = s.voiceVolume,
+                ambienceVolume = s.ambienceVolume,
+                sfxOn = s.sfxOn,
+                voiceOn = s.voiceOn,
+                ambienceOn = s.ambienceOn,
+            ),
+        )
         haptics.enabled = s.haptics
         if (tts.pitch != s.ttsPitch) tts.pitch = s.ttsPitch
         if (tts.rate != s.ttsRate) tts.rate = s.ttsRate
@@ -134,13 +168,40 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         sfxToPlay: Sfx? = null,
         buzz: Buzz? = null,
         durationMs: Long = 2800,
+        voice: VoicePreset = VoicePreset.STANDARD,
     ) {
         lastIdleChatter = System.currentTimeMillis()
         character.react(state, line, durationMs)
         sfxToPlay?.let { sfx.play(it) }
         buzz?.let { haptics.buzz(it) }
         // Talk-back mode owns the speaker; Charlie's own lines go to subtitles only meanwhile.
-        if (line != null && !_player.value.voiceEcho) tts.speak(line)
+        if (line != null && !_player.value.voiceEcho) audio.speak(line, voice)
+    }
+
+    // ------------------------------------------------------------------ juice
+
+    fun fx(event: FxEvent) {
+        _fx.tryEmit(event)
+    }
+
+    /** Big win moment: confetti, flash, close-up on Charlie, stadium horn. */
+    fun celebrate(sound: Sfx = Sfx.CHEER) {
+        fx(FxEvent.Confetti)
+        fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x55FFFFFF), 220))
+        character.punchIn(1.3f, 1200)
+        character.burst(Burst.CONFETTI)
+        sfx.play(sound)
+        haptics.buzz(Buzz.GOAL)
+    }
+
+    /** Bad answer / buzzer moment: hit-stop, screen shake, red flash, Charlie recoils. */
+    fun slam(strength: Float = 1f) {
+        character.hitStop(120)
+        character.impact(strength, if (System.nanoTime() % 2 == 0L) 1f else -1f)
+        fx(FxEvent.Shake(12f * strength, 380))
+        fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x66FF1744), 200))
+        sfx.play(Sfx.SLAM)
+        haptics.buzz(Buzz.ERROR)
     }
 
     fun mutate(transform: (PlayerState) -> PlayerState) {
@@ -153,6 +214,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             if (fresh.isNotEmpty()) {
                 sfx.play(Sfx.CHIME)
                 haptics.buzz(Buzz.SUCCESS)
+                fx(FxEvent.Confetti)
                 character.say(TaffLines.pick(TaffLines.achievement))
             }
         }
@@ -201,7 +263,8 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         character.overclock()
         mutate { it.inc(Stat.OVERCLOCKS) }
         bumpMeters(uptime = 0.15f, hype = 0.05f)
-        perform(CharacterState.HACKER_SMUG, TaffLines.pick(TaffLines.overclock), Sfx.GLITCH, Buzz.RUMBLE, 6000)
+        fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x4400FF88), 260))
+        perform(CharacterState.HACKER_SMUG, TaffLines.pick(TaffLines.overclock), Sfx.GLITCH, Buzz.RUMBLE, 6000, VoicePreset.ROOT_GLITCH)
     }
 
     fun feed(f: Feed) {
@@ -223,7 +286,25 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             Feed.APT_UPDATE -> TaffLines.pick(TaffLines.aptUpdate)
         }
         val state = if (f == Feed.APT_UPDATE) CharacterState.HACKER_SMUG else CharacterState.HYPED
-        perform(state, line, if (f == Feed.APT_UPDATE) Sfx.CLACK_BURST else Sfx.SLURP, Buzz.SUCCESS, 3000)
+        character.showProp(
+            when (f) {
+                Feed.RED_BULL -> Prop.ENERGY_CAN
+                Feed.ESPRESSO -> Prop.ESPRESSO
+                Feed.APT_UPDATE -> Prop.VISOR
+            },
+            2800,
+        )
+        if (f == Feed.RED_BULL) character.stretch(1.1f)
+        val preset = when (f) {
+            Feed.RED_BULL -> VoicePreset.HYPE_VARDY
+            Feed.APT_UPDATE -> VoicePreset.ROOT_GLITCH
+            Feed.ESPRESSO -> VoicePreset.STANDARD
+        }
+        perform(state, line, if (f == Feed.APT_UPDATE) Sfx.CLACK_BURST else Sfx.SLURP, Buzz.SUCCESS, 3000, preset)
+        if (_meters.value.allMaxed) {
+            character.showProp(Prop.FLARE, 3500)
+            celebrate(Sfx.CHANT)
+        }
         saveMeters()
     }
 
@@ -248,6 +329,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         mutate { it.copy(lastCheckInDay = today, checkInStreak = streak, coins = it.coins + reward) }
         sfx.play(Sfx.COIN)
         _toasts.tryEmit(Toast("Daily check-in: day $streak", "+$reward Fox Coins", "📅"))
+        fx(FxEvent.Confetti)
         perform(CharacterState.CELEBRATING, TaffLines.pick(TaffLines.checkIn), null, Buzz.SUCCESS)
     }
 
@@ -296,6 +378,28 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     fun setSubtitles(on: Boolean) = mutate { it.copy(subtitles = on) }
     fun setVoice(pitch: Float, rate: Float) = mutate { it.copy(ttsPitch = pitch, ttsRate = rate) }
 
+    fun setMixer(transform: (PlayerState) -> PlayerState) = mutate(transform)
+    fun setLetterbox(on: Boolean) = mutate { it.copy(letterbox = on) }
+    fun setGrain(on: Boolean) = mutate { it.copy(filmGrain = on) }
+    fun setParallax(on: Boolean) {
+        mutate { it.copy(parallax = on) }
+        if (on && foreground) tilt.start() else tilt.stop()
+    }
+
+    /** Called by the app shell when the visible screen changes. */
+    fun setAmbience(bed: AmbienceBed) = audio.setAmbience(bed)
+
+    /** Try a voice preset from Settings. */
+    fun previewVoice(preset: VoicePreset) {
+        val line = when (preset) {
+            VoicePreset.STANDARD -> "Ay up! Standard Taff, reporting for duty."
+            VoicePreset.HYPE_VARDY -> "Vardy's through on goal, he shoots, he scores! Get in!"
+            VoicePreset.FILM_CRITIC -> "A bold, meditative piece. The cinematography? Sublime. Four stars."
+            VoicePreset.ROOT_GLITCH -> "Access granted. Root shell open. All your base are belong to the Foxes."
+            VoicePreset.TRAILER -> "In a world… where one fox… dared to dream."
+        }
+        perform(if (preset == VoicePreset.ROOT_GLITCH) CharacterState.HACKER_SMUG else CharacterState.TALKING, line, null, Buzz.TAP, 2600, preset)
+    }
     fun setVoiceEcho(on: Boolean) {
         mutate { it.copy(voiceEcho = on) }
         if (on) {
@@ -311,9 +415,14 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onForeground(isForeground: Boolean) {
         foreground = isForeground
+        audio.onForeground(isForeground)
         if (!isForeground) {
-            tts.stop()
+            quiz.onAppForeground(false)
             saveMeters()
+            tilt.stop()
+        } else {
+            quiz.onAppForeground(true)
+            if (_player.value.parallax) tilt.start()
         }
         syncEcho()
     }
@@ -379,16 +488,18 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             if (perfect) n = n.inc(if (shooting) Stat.PEN_PERFECT_SHOOT else Stat.PEN_PERFECT_SAVE)
             n
         }
+        if (perfect) celebrate(Sfx.CHANT)
         val coins = score * 4 + if (perfect) 20 else 0
         addCoins(coins, if (shooting) "Penalties: $score/$outOf scored" else "Penalties: $score/$outOf saved")
     }
 
     override fun onCleared() {
         chess.cancel()
+        quiz.cancel()
         echo.stop()
         shake.stop()
-        tts.shutdown()
-        sfx.release()
+        tilt.stop()
+        audio.release()
         super.onCleared()
     }
 }

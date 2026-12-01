@@ -11,6 +11,18 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
+ * Per-mode voice presets. Multipliers are applied on top of the player's base pitch/rate
+ * from Settings, so a deeper or faster base voice carries through every preset.
+ */
+enum class VoicePreset(val label: String, val pitch: Float, val rate: Float) {
+    STANDARD("Standard Taff", 1.0f, 1.0f),
+    HYPE_VARDY("Hype Vardy Commentary", 1.12f, 1.28f),
+    FILM_CRITIC("Film Critic Monologue", 0.9f, 0.88f),
+    ROOT_GLITCH("Root / Glitch Mode", 0.7f, 1.12f),
+    TRAILER("Trailer Voiceover", 0.62f, 0.8f),
+}
+
+/**
  * Charlie's voice: Android TextToSpeech tuned to a British male-ish pitch and rate.
  * Exposes [speaking] and a [wordPulse] counter (bumped at each word boundary) so the
  * character renderer can bounce the mouth in time with the speech.
@@ -34,6 +46,12 @@ class TtsEngine(context: Context) {
         set(value) { field = value; tts.setPitch(value) }
     var rate = 1.05f
         set(value) { field = value; tts.setSpeechRate(value) }
+
+    /** Voice channel volume from the mixer, 0..1. */
+    @Volatile var volume = 1f
+
+    /** Called on the main thread when an utterance starts, e.g. to play a glitch stinger. */
+    var onPresetStart: ((VoicePreset) -> Unit)? = null
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) configure()
@@ -73,12 +91,18 @@ class TtsEngine(context: Context) {
         null
     }
 
-    /** Speak [text]. Returns false when muted (callers still show subtitles). */
-    fun speak(text: String): Boolean {
-        if (muted) return false
+    /** Speak [text] with a [preset]. Returns false when muted (callers still show subtitles). */
+    fun speak(text: String, preset: VoicePreset = VoicePreset.STANDARD): Boolean {
+        if (muted || volume <= 0f) return false
         if (!ready.value) { pending = text; return true }
+        tts.setPitch((pitch * preset.pitch).coerceIn(0.3f, 2.5f))
+        tts.setSpeechRate((rate * preset.rate).coerceIn(0.4f, 2.5f))
         val id = "taff-${counter.incrementAndGet()}"
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0f, 1f)) }
+        // The slow, deep presets read ellipses better as comma pauses.
+        val spoken = if (preset == VoicePreset.ROOT_GLITCH || preset == VoicePreset.TRAILER) text.replace("…", ", ") else text
+        tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, params, id)
+        onPresetStart?.invoke(preset)
         return true
     }
 

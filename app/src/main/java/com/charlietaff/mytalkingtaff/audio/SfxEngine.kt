@@ -18,7 +18,11 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class Sfx { HORN, CLACK, CLACK_BURST, BUZZER, CHEER, WHISTLE, KICK, GLITCH, COIN, BEEP, BOOM, CHIME, POP, SLURP }
+enum class Sfx {
+    HORN, CLACK, CLACK_BURST, BUZZER, CHEER, WHISTLE, KICK, GLITCH, COIN, BEEP, BOOM, CHIME, POP, SLURP,
+    // Added with the Sound Engine: quiz-show, film and comic-impact palette.
+    CLAPPER, TICK, TICK_URGENT, SLAM, IMPACT, CHANT, WHOOSH, CORRECT, WRONG, STING, CLICK, PROJECTOR,
+}
 
 /**
  * SoundPool-backed effects. Every sound is synthesised into a small WAV in the cache
@@ -40,10 +44,13 @@ class SfxEngine(private val context: Context) {
 
     @Volatile var muted: Boolean = false
 
+    /** SFX channel volume from the mixer, 0..1. */
+    @Volatile var volume: Float = 1f
+
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) synchronized(loaded) { loaded.add(sampleId) } }
         scope.launch {
-            val dir = File(context.cacheDir, "sfx_v1").apply { mkdirs() }
+            val dir = File(context.cacheDir, "sfx_v2").apply { mkdirs() }
             for (sfx in Sfx.entries) {
                 val f = File(dir, sfx.name.lowercase() + ".wav")
                 if (!f.exists() || f.length() < 64) writeWav(f, Synth.render(sfx))
@@ -54,10 +61,11 @@ class SfxEngine(private val context: Context) {
     }
 
     fun play(sfx: Sfx, volume: Float = 1f, rate: Float = 1f) {
-        if (muted) return
+        if (muted || volume <= 0f) return
         val id = synchronized(ids) { ids[sfx] } ?: return
         if (synchronized(loaded) { id !in loaded }) return
-        pool.play(id, volume, volume, 1, 0, rate.coerceIn(0.5f, 2f))
+        val v = (volume * this.volume).coerceIn(0f, 1f)
+        pool.play(id, v, v, 1, 0, rate.coerceIn(0.5f, 2f))
     }
 
     fun release() {
@@ -98,6 +106,18 @@ object Synth {
         Sfx.CHIME -> tones(listOf(523.0 to 0.1, 659.0 to 0.1, 784.0 to 0.1, 1047.0 to 0.3), square = false)
         Sfx.POP -> pop()
         Sfx.SLURP -> slurp()
+        Sfx.CLAPPER -> clapper()
+        Sfx.TICK -> tick(1800.0, 0.35)
+        Sfx.TICK_URGENT -> tick(2600.0, 0.6)
+        Sfx.SLAM -> slam()
+        Sfx.IMPACT -> impact()
+        Sfx.CHANT -> chant()
+        Sfx.WHOOSH -> whoosh()
+        Sfx.CORRECT -> tones(listOf(784.0 to 0.08, 1175.0 to 0.22), square = false)
+        Sfx.WRONG -> wrong()
+        Sfx.STING -> sting()
+        Sfx.CLICK -> tick(3200.0, 0.25)
+        Sfx.PROJECTOR -> projector()
     }
 
     private fun buf(seconds: Double) = DoubleArray((seconds * RATE).toInt())
@@ -266,6 +286,124 @@ object Synth {
             d[i] = lp * env(i, d.size, 0.03, 0.1) * (0.6 + 0.4 * sin(2 * PI * 7 * t))
         }
         return toPcm(d, 0.6)
+    }
+
+    private fun clapper(): ShortArray {
+        // Two wooden sticks: a sharp transient plus a short hollow body resonance.
+        val rnd = Random(21)
+        val d = buf(0.25)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = (rnd.nextDouble() * 2 - 1) * exp(-t * 160) + 0.7 * sin(2 * PI * 520 * t) * exp(-t * 40) + 0.4 * sin(2 * PI * 1250 * t) * exp(-t * 60)
+        }
+        return toPcm(d, 0.85)
+    }
+
+    private fun tick(freq: Double, gain: Double): ShortArray {
+        val d = buf(0.06)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = sin(2 * PI * freq * t) * exp(-t * 90)
+        }
+        return toPcm(d, gain)
+    }
+
+    private fun slam(): ShortArray {
+        // Game-show buzzer slam: low square chord + a thud.
+        val d = buf(0.7)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (70 * exp(-t * 6) + 40) / RATE
+            d[i] = (sq(98 * t) * 0.5 + sq(103.8 * t) * 0.4 + sq(146.8 * t) * 0.3) * env(i, d.size, 0.002, 0.15) + sin(2 * PI * phase) * exp(-t * 9) * 1.2
+        }
+        return toPcm(lowpass(d, 0.45), 0.85)
+    }
+
+    private fun impact(): ShortArray {
+        // Comic "bonk": falling pitch sine + click.
+        val d = buf(0.3)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (900 * exp(-t * 14) + 120) / RATE
+            d[i] = sin(2 * PI * phase) * exp(-t * 11) + (if (i < 80) (1 - i / 80.0) else 0.0)
+        }
+        return toPcm(d, 0.8)
+    }
+
+    private fun chant(): ShortArray {
+        // A crowd "oh-oh-oh": cheer noise gated in a three-beat rhythm with vowel formants.
+        val rnd = Random(17)
+        val d = buf(2.0)
+        var lp = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            lp += 0.12 * ((rnd.nextDouble() * 2 - 1) - lp)
+            val beat = (t * 3.0) % 1.0
+            val gate = if (beat < 0.55) sin(PI * beat / 0.55) else 0.0
+            val vowel = sin(2 * PI * 220 * t) * 0.35 + sin(2 * PI * 330 * t + sin(2 * PI * 5 * t)) * 0.25 + sin(2 * PI * 440 * t) * 0.15
+            d[i] = (lp * 1.6 + vowel) * gate * env(i, d.size, 0.05, 0.2)
+        }
+        return toPcm(d, 0.7)
+    }
+
+    private fun whoosh(): ShortArray {
+        val rnd = Random(23)
+        val d = buf(0.45)
+        var lp = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            val cutoff = 0.03 + 0.4 * sin(PI * t / 0.45)
+            lp += cutoff * ((rnd.nextDouble() * 2 - 1) - lp)
+            d[i] = lp * sin(PI * t / 0.45)
+        }
+        return toPcm(d, 0.6)
+    }
+
+    private fun wrong(): ShortArray {
+        val d = buf(0.5)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (330 - 180 * t / 0.5) / RATE
+            d[i] = sq(phase) * 0.6 * env(i, d.size, 0.005, 0.1)
+        }
+        return toPcm(lowpass(d, 0.3), 0.6)
+    }
+
+    private fun sting(): ShortArray {
+        // Dramatic "dun-dun-DUN" film sting.
+        val d = buf(1.6)
+        val notes = listOf(0.0 to 146.8, 0.28 to 138.6, 0.56 to 110.0)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            var v = 0.0
+            for ((start, f) in notes) {
+                if (t >= start) {
+                    val lt = t - start
+                    val e = if (start == 0.56) exp(-lt * 1.6) else exp(-lt * 7)
+                    v += (saw(f * lt) * 0.5 + saw(f * 1.5 * lt) * 0.3 + saw(f * 2 * lt) * 0.2) * e
+                }
+            }
+            d[i] = v
+        }
+        return toPcm(lowpass(d, 0.25), 0.85)
+    }
+
+    private fun projector(): ShortArray {
+        // 24 frames-per-second shutter clatter.
+        val rnd = Random(29)
+        val d = buf(1.0)
+        for (f in 0 until 24) {
+            val start = (f / 24.0 * RATE).toInt()
+            for (j in 0 until 180) {
+                val i = start + j
+                if (i < d.size) d[i] += (rnd.nextDouble() * 2 - 1) * exp(-j / 30.0) * 0.8
+            }
+        }
+        for (i in d.indices) d[i] += 0.15 * sin(2 * PI * 100 * i / RATE)
+        return toPcm(d, 0.5)
     }
 
     private fun lowpass(d: DoubleArray, a: Double): DoubleArray {

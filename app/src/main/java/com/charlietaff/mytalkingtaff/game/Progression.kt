@@ -24,6 +24,17 @@ data class PlayerState(
     val uptime: Float = 0.6f,
     val banter: Float = 0.6f,
     val metersAt: Long = 0,
+    // Audio mixer (the master mute above still silences everything).
+    val sfxVolume: Float = 0.9f,
+    val voiceVolume: Float = 1f,
+    val ambienceVolume: Float = 0.45f,
+    val sfxOn: Boolean = true,
+    val voiceOn: Boolean = true,
+    val ambienceOn: Boolean = true,
+    // Cinema set dressing.
+    val letterbox: Boolean = false,
+    val filmGrain: Boolean = true,
+    val parallax: Boolean = true,
 ) {
     fun stat(key: String): Int = stats[key] ?: 0
     fun inc(key: String, by: Int = 1): PlayerState = copy(stats = stats + (key to stat(key) + by))
@@ -55,6 +66,16 @@ object Stat {
     const val HYPE_MAXED = "hype_maxed"
     const val SOUNDBOARD = "soundboard"
     const val SPINS = "spins"
+    const val QUIZ_PLAYED = "quiz_played"
+    const val QUIZ_WINS = "quiz_wins"
+    const val QUIZ_ROOT_WINS = "quiz_root_wins"
+    const val QUIZ_CORRECT = "quiz_correct"
+    const val QUIZ_BEST_POT = "quiz_best_pot"
+    const val QUIZ_BEST_PRIZE = "quiz_best_prize"
+    const val FILM_TAKES = "film_takes"
+    const val PITCHES = "pitches"
+    const val FILM_TRIVIA_CORRECT = "film_trivia_correct"
+    const val FILM_TRIVIA_PERFECT = "film_trivia_perfect"
 }
 
 enum class ItemKind(val title: String) { ROOM("Rooms"), FILTER("Screen Filters"), ACCESSORY("Drip") }
@@ -78,7 +99,8 @@ enum class RoomTheme(
     LOUNGE("room_lounge", "King Power Blue Lounge", "Floodlights, blue seats, home sweet home.", 0, "🔵"),
     BUNKER("room_bunker", "Dark Kali Terminal Bunker", "Green rain, black walls, root vibes.", 150, "🖥️"),
     TROPHY("room_trophy", "2015/16 Trophy Room", "Gold everywhere. 5000-1 on the wall.", 300, "🏆"),
-    PUB("room_pub", "Matchday Pub", "Bunting, pints of squash, telly on.", 200, "🍺");
+    PUB("room_pub", "Matchday Pub", "Bunting, pints of squash, telly on.", 200, "🍺",
+    CINEMA("room_cinema", "Late-Night Film Screening Room", "Velvet seats, projector beam, popcorn.", 250, "\uD83C\uDFAC");
 
     override val kind get() = ItemKind.ROOM
 }
@@ -93,7 +115,8 @@ enum class ScreenFilter(
     NONE("filter_none", "Clean Feed", "No filter. Raw HD Taff.", 0, "⬜"),
     CRT_GREEN("filter_crt", "CRT Terminal Green", "Phosphor glow and scanlines.", 120, "🟩"),
     PS1("filter_ps1", "Retro PS1 Dither", "Wobbly polygons energy.", 180, "🕹️"),
-    BLUE_GLOW("filter_blue", "Leicester Blue Glow", "Everything bathed in royal blue.", 150, "💙");
+    BLUE_GLOW("filter_blue", "Leicester Blue Glow", "Everything bathed in royal blue.", 150, "💙",
+    FILM_35MM("filter_35mm", "35mm Film Stock", "Warm grade, grain, gate weave.", 160, "\uD83C\uDF9E\uFE0F");
 
     override val kind get() = ItemKind.FILTER
 }
@@ -153,6 +176,13 @@ object Achievements {
         Achievement("hype_max", "Full Send", "Max out all three meters at once", 60) { it.stat(Stat.HYPE_MAXED).coerceAtMost(1) to 1 },
         Achievement("collector", "Kit Man", "Own 6 shop items", 100) { (it.owned.size - 2).coerceIn(0, 6) to 6 },
         Achievement("daily_7", "Season Ticket", "Reach a 7 day check-in streak", 120) { it.checkInStreak.coerceAtMost(7) to 7 },
+        Achievement("quiz_win", "Beat the Taff", "Win a Beat the Taff clock duel", 75) { it.stat(Stat.QUIZ_WINS).coerceAtMost(1) to 1 },
+        Achievement("quiz_root", "sudo all-in", "Beat the Taff after taking the sudo all-in offer", 250) { it.stat(Stat.QUIZ_ROOT_WINS).coerceAtMost(1) to 1 },
+        Achievement("quiz_5", "Quiz Show Regular", "Win 5 Beat the Taff duels", 150) { it.stat(Stat.QUIZ_WINS).coerceAtMost(5) to 5 },
+        Achievement("quiz_correct_100", "Walking Encyclopaedia", "Answer 100 quiz questions correctly", 120) { it.stat(Stat.QUIZ_CORRECT).coerceAtMost(100) to 100 },
+        Achievement("film_takes_25", "Certified Film Bro", "Hear 25 of Charlie's film hot-takes", 60) { it.stat(Stat.FILM_TAKES).coerceAtMost(25) to 25 },
+        Achievement("pitches_20", "Greenlit", "Generate 20 scene pitches", 60) { it.stat(Stat.PITCHES).coerceAtMost(20) to 20 },
+        Achievement("film_trivia_perfect", "Director's Cut", "Get 5/5 in Director's Cut trivia", 80) { it.stat(Stat.FILM_TRIVIA_PERFECT).coerceAtMost(1) to 1 },
     )
 
     /** Returns the state with any newly-completed achievements granted (and their coins added). */

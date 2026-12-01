@@ -53,6 +53,12 @@ fun Modifier.screenFilter(filter: ScreenFilter): Modifier {
             0f, 0f, 1.15f, 0f, -10f,
             0f, 0f, 0f, 1f, 0f,
         )
+        ScreenFilter.FILM_35MM -> floatArrayOf(
+            1.08f, 0.06f, 0.00f, 0f, 8f,
+            0.04f, 0.98f, 0.02f, 0f, 2f,
+            0.00f, 0.06f, 0.82f, 0f, -6f,
+            0f, 0f, 0f, 1f, 0f,
+        )
         ScreenFilter.NONE -> null
     }
     val colourLayer = if (matrix != null && Build.VERSION.SDK_INT >= 31) {
@@ -98,6 +104,13 @@ fun Modifier.screenFilter(filter: ScreenFilter): Modifier {
                 if (Build.VERSION.SDK_INT < 31) drawRect(Color(0x332E6BFF))
                 val pulse = 0.6f + 0.2f * sin(t * 1.5f)
                 drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xFF0B3BAA).copy(alpha = 0.55f * pulse)), center = center, radius = size.maxDimension * 0.7f))
+            }
+            ScreenFilter.FILM_35MM -> {
+                if (Build.VERSION.SDK_INT < 31) drawRect(Color(0x22FFB74D))
+                drawFilmGrain(t, 0.7f)
+                // Gate weave: a faint frame edge that drifts a pixel or two.
+                val weave = sin(t * 9f) * 1.5f
+                drawRect(Color(0x22000000), Offset(weave, 0f), Size(size.width, 3f))
             }
             ScreenFilter.NONE -> Unit
         }

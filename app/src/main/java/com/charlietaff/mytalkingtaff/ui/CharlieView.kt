@@ -6,11 +6,18 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.charlietaff.mytalkingtaff.TaffViewModel
 import com.charlietaff.mytalkingtaff.audio.VoiceEcho
+import com.charlietaff.mytalkingtaff.character.Lighting
 import com.charlietaff.mytalkingtaff.character.TaffCharacter
 
 /** Charlie wired to the shared ViewModel: voice, mouth level, accessories and subtitles. */
 @Composable
-fun CharlieView(vm: TaffViewModel, modifier: Modifier = Modifier, interactive: Boolean = false, subtitles: Boolean = true) {
+fun CharlieView(
+    vm: TaffViewModel,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = false,
+    subtitles: Boolean = true,
+    lighting: Lighting = Lighting.Neutral,
+) {
     val player by vm.player.collectAsStateWithLifecycle()
     val speaking by vm.tts.speaking.collectAsStateWithLifecycle()
     val pulse by vm.tts.wordPulse.collectAsStateWithLifecycle()
@@ -27,6 +34,7 @@ fun CharlieView(vm: TaffViewModel, modifier: Modifier = Modifier, interactive: B
         echoLevel = mouthFromEcho.coerceAtMost(1f),
         modifier = modifier,
         showSubtitles = subtitles && player.subtitles,
+        lighting = lighting,
         onTap = if (interactive) vm::onPoke else null,
         onSwipe = if (interactive) vm::onSwipe else null,
         onLongPress = if (interactive) vm::onLongPress else null,

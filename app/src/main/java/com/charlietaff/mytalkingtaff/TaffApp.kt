@@ -1,13 +1,18 @@
 package com.charlietaff.mytalkingtaff
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -20,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -42,23 +46,61 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.charlietaff.mytalkingtaff.audio.AmbienceBed
+import com.charlietaff.mytalkingtaff.audio.Sfx
+import com.charlietaff.mytalkingtaff.game.RoomTheme
+import com.charlietaff.mytalkingtaff.ui.Pill
+import com.charlietaff.mytalkingtaff.ui.fx.FxOverlay
+import com.charlietaff.mytalkingtaff.ui.fx.shaken
 import com.charlietaff.mytalkingtaff.ui.screenFilter
 import com.charlietaff.mytalkingtaff.ui.screens.ChessScreen
+import com.charlietaff.mytalkingtaff.ui.screens.FilmScreen
+import com.charlietaff.mytalkingtaff.ui.screens.GamesHubScreen
 import com.charlietaff.mytalkingtaff.ui.screens.HomeScreen
+import com.charlietaff.mytalkingtaff.ui.screens.HubEntry
 import com.charlietaff.mytalkingtaff.ui.screens.OracleScreen
 import com.charlietaff.mytalkingtaff.ui.screens.PenaltyScreen
+import com.charlietaff.mytalkingtaff.ui.screens.QuizScreen
 import com.charlietaff.mytalkingtaff.ui.screens.ShopScreen
 import com.charlietaff.mytalkingtaff.ui.screens.TerminalScreen
 import com.charlietaff.mytalkingtaff.ui.theme.TaffColors
 import kotlinx.coroutines.delay
 
-enum class Dest(val label: String, val icon: String) {
-    DEN("Den", "🦊"),
-    CHESS("Chess", "♞︎"),
-    ORACLE("8-Ball", "🎱"),
-    PENS("Pens", "⚽"),
-    TERMINAL("Kali", ">_"),
-    SHOP("Shop", "🛒"),
+/**
+ * Screens. [tab] marks the bottom-bar entries; the arcade games open from the Games hub
+ * and show a back bar (system back returns to the hub too).
+ */
+enum class Dest(val label: String, val icon: String, val tab: Boolean) {
+    DEN("Den", "🦊", true),
+    QUIZ("Quiz", "🎤", true),
+    FILM("Film", "🎬", true),
+    GAMES("Games", "🕹️", true),
+    SHOP("Shop", "🛒", true),
+    CHESS("Foxes Gambit", "♞︎", false),
+    ORACLE("./8ball.sh", "🎱", false),
+    PENS("Penalties", "⚽", false),
+    TERMINAL("taff@kali", ">_", false),
+}
+
+private val hubEntries = listOf(
+    HubEntry(Dest.CHESS.name, "♞︎", "Foxes Gambit", "Chess vs Charlie, 4 AI tiers", Color(0xFF0B3BAA), Color(0xFF2E6BFF)),
+    HubEntry(Dest.ORACLE.name, "🎱", "./8ball.sh", "Shake for Taff's prophecy", Color(0xFF00381A), Color(0xFF00C853)),
+    HubEntry(Dest.PENS.name, "⚽", "Penalties", "Chat Shit, Get Saved", Color(0xFF1B5E20), Color(0xFF43A047)),
+    HubEntry(Dest.TERMINAL.name, ">_", "taff@kali:~$", "Fake terminal + soundboard", Color(0xFF05080A), Color(0xFF0E2A1A)),
+)
+
+private fun ambienceFor(dest: Dest, room: RoomTheme): AmbienceBed = when (dest) {
+    Dest.DEN -> when (room) {
+        RoomTheme.LOUNGE -> AmbienceBed.STADIUM
+        RoomTheme.BUNKER -> AmbienceBed.SERVER_ROOM
+        RoomTheme.TROPHY -> AmbienceBed.STUDIO
+        RoomTheme.PUB -> AmbienceBed.PUB
+        RoomTheme.CINEMA -> AmbienceBed.PROJECTOR
+    }
+    Dest.QUIZ, Dest.SHOP, Dest.CHESS, Dest.GAMES -> AmbienceBed.STUDIO
+    Dest.FILM -> AmbienceBed.PROJECTOR
+    Dest.PENS -> AmbienceBed.STADIUM
+    Dest.ORACLE, Dest.TERMINAL -> AmbienceBed.SERVER_ROOM
 }
 
 @Composable
@@ -80,53 +122,86 @@ fun TaffApp(vm: TaffViewModel) {
             toast = null
         }
     }
+    // Ambience follows the screen (and the Den's room).
+    LaunchedEffect(dest, player.room) { vm.setAmbience(ambienceFor(dest, player.roomTheme)) }
 
-    Scaffold(
-        modifier = Modifier.screenFilter(player.screenFilter),
-        containerColor = TaffColors.Night,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            NavigationBar(containerColor = Color(0xFF070B18), tonalElevation = 0.dp) {
-                Dest.entries.forEach { d ->
-                    NavigationBarItem(
-                        selected = dest == d,
-                        onClick = {
-                            if (dest != d) {
-                                dest = d
-                                vm.sfx.play(com.charlietaff.mytalkingtaff.audio.Sfx.CLACK, 0.4f)
-                            }
-                        },
-                        icon = { Text(d.icon, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (d == Dest.TERMINAL) TaffColors.Kali else Color.Unspecified) },
-                        label = { Text(d.label, fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = TaffColors.Blue.copy(alpha = 0.35f),
-                            selectedTextColor = Color.White,
-                            unselectedTextColor = TaffColors.Muted,
-                        ),
-                    )
+    fun go(d: Dest) {
+        if (dest != d) {
+            dest = d
+            vm.sfx.play(Sfx.CLICK, 0.6f)
+            vm.sfx.play(Sfx.WHOOSH, 0.25f)
+        }
+    }
+
+    BackHandler(enabled = !dest.tab) { go(Dest.GAMES) }
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.screenFilter(player.screenFilter).shaken(vm.screenShake),
+            containerColor = TaffColors.Night,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF070B18), tonalElevation = 0.dp) {
+                    Dest.entries.filter { it.tab }.forEach { d ->
+                        val selected = dest == d || (d == Dest.GAMES && !dest.tab)
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { go(d) },
+                            icon = { Text(d.icon, fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+                            label = { Text(d.label, fontSize = 11.sp, maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = TaffColors.Blue.copy(alpha = 0.35f),
+                                selectedTextColor = Color.White,
+                                unselectedTextColor = TaffColors.Muted,
+                            ),
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (!dest.tab) {
+                    Row(
+                        Modifier.fillMaxWidth().background(Color(0xFF070B18)).padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Pill("← Arcade") { go(Dest.GAMES) }
+                        Spacer(Modifier.width(10.dp))
+                        Text("${dest.icon}  ${dest.label}", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = dest,
+                        transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.97f, animationSpec = tween(220))) togetherWith fadeOut(tween(120)) },
+                        label = "screen",
+                    ) { d ->
+                        when (d) {
+                            Dest.DEN -> HomeScreen(vm, requestMic)
+                            Dest.QUIZ -> QuizScreen(vm)
+                            Dest.FILM -> FilmScreen(vm)
+                            Dest.GAMES -> GamesHubScreen(hubEntries) { key -> go(Dest.valueOf(key)) }
+                            Dest.SHOP -> ShopScreen(vm)
+                            Dest.CHESS -> ChessScreen(vm)
+                            Dest.ORACLE -> OracleScreen(vm)
+                            Dest.PENS -> PenaltyScreen(vm)
+                            Dest.TERMINAL -> TerminalScreen(vm)
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = toast != null,
+                        enter = slideInVertically { -it } + fadeIn(),
+                        exit = slideOutVertically { -it } + fadeOut(),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                    ) {
+                        val t = toast
+                        if (t != null) ToastCard(t)
+                    }
                 }
             }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (dest) {
-                Dest.DEN -> HomeScreen(vm, requestMic)
-                Dest.CHESS -> ChessScreen(vm)
-                Dest.ORACLE -> OracleScreen(vm)
-                Dest.PENS -> PenaltyScreen(vm)
-                Dest.TERMINAL -> TerminalScreen(vm)
-                Dest.SHOP -> ShopScreen(vm)
-            }
-            AnimatedVisibility(
-                visible = toast != null,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-            ) {
-                val t = toast
-                if (t != null) ToastCard(t)
-            }
         }
+        // Confetti, sparks and flashes over everything; touches pass straight through.
+        FxOverlay(vm.fxEvents, vm.screenShake, Modifier.fillMaxSize())
     }
 }
 

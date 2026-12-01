@@ -73,6 +73,15 @@ class GameStore(context: Context) {
             uptime = this[UPTIME] ?: d.uptime,
             banter = this[BANTER] ?: d.banter,
             metersAt = this[METERS_AT] ?: d.metersAt,
+            sfxVolume = this[SFX_VOL] ?: d.sfxVolume,
+            voiceVolume = this[VOICE_VOL] ?: d.voiceVolume,
+            ambienceVolume = this[AMB_VOL] ?: d.ambienceVolume,
+            sfxOn = this[SFX_ON] ?: d.sfxOn,
+            voiceOn = this[VOICE_ON] ?: d.voiceOn,
+            ambienceOn = this[AMB_ON] ?: d.ambienceOn,
+            letterbox = this[LETTERBOX] ?: d.letterbox,
+            filmGrain = this[GRAIN] ?: d.filmGrain,
+            parallax = this[PARALLAX] ?: d.parallax,
         )
     }
 
@@ -95,6 +104,15 @@ class GameStore(context: Context) {
         this[UPTIME] = s.uptime
         this[BANTER] = s.banter
         this[METERS_AT] = s.metersAt
+        this[SFX_VOL] = s.sfxVolume
+        this[VOICE_VOL] = s.voiceVolume
+        this[AMB_VOL] = s.ambienceVolume
+        this[SFX_ON] = s.sfxOn
+        this[VOICE_ON] = s.voiceOn
+        this[AMB_ON] = s.ambienceOn
+        this[LETTERBOX] = s.letterbox
+        this[GRAIN] = s.filmGrain
+        this[PARALLAX] = s.parallax
         for ((k, v) in s.stats) this[intPreferencesKey(STAT_PREFIX + k)] = v
     }
 
@@ -118,5 +136,14 @@ class GameStore(context: Context) {
         val UPTIME = floatPreferencesKey("meter_uptime")
         val BANTER = floatPreferencesKey("meter_banter")
         val METERS_AT = longPreferencesKey("meters_at")
+        val SFX_VOL = floatPreferencesKey("mix_sfx_vol")
+        val VOICE_VOL = floatPreferencesKey("mix_voice_vol")
+        val AMB_VOL = floatPreferencesKey("mix_amb_vol")
+        val SFX_ON = booleanPreferencesKey("mix_sfx_on")
+        val VOICE_ON = booleanPreferencesKey("mix_voice_on")
+        val AMB_ON = booleanPreferencesKey("mix_amb_on")
+        val LETTERBOX = booleanPreferencesKey("cinema_letterbox")
+        val GRAIN = booleanPreferencesKey("cinema_grain")
+        val PARALLAX = booleanPreferencesKey("parallax")
     }
 }

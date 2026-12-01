@@ -19,14 +19,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.cos
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.charlietaff.mytalkingtaff.game.RoomTheme
 import kotlin.math.sin
 
-/** Animated, fully procedural room backdrops for the Command Den. */
+/** Every set Charlie can stand in: the purchasable rooms plus the quiz studio. */
+enum class SetPiece { LOUNGE, BUNKER, TROPHY, PUB, CINEMA, QUIZ_STUDIO }
+
+fun RoomTheme.toSet(): SetPiece = when (this) {
+    RoomTheme.LOUNGE -> SetPiece.LOUNGE
+    RoomTheme.BUNKER -> SetPiece.BUNKER
+    RoomTheme.TROPHY -> SetPiece.TROPHY
+    RoomTheme.PUB -> SetPiece.PUB
+    RoomTheme.CINEMA -> SetPiece.CINEMA
+}
+
+/** Animated, fully procedural room backdrop (the back plane of a Stage). */
 @Composable
-fun RoomBackground(theme: RoomTheme, modifier: Modifier = Modifier) {
+fun RoomBackground(set: SetPiece, modifier: Modifier = Modifier) {
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
@@ -34,13 +46,88 @@ fun RoomBackground(theme: RoomTheme, modifier: Modifier = Modifier) {
     }
     val paint = remember { Paint().apply { isAntiAlias = true; typeface = Typeface.MONOSPACE } }
     Canvas(modifier) {
-        when (theme) {
-            RoomTheme.LOUNGE -> drawLounge(t)
-            RoomTheme.BUNKER -> drawBunker(t, paint)
-            RoomTheme.TROPHY -> drawTrophyRoom(t, paint)
-            RoomTheme.PUB -> drawPub(t, paint)
+        when (set) {
+            SetPiece.LOUNGE -> drawLounge(t)
+            SetPiece.BUNKER -> drawBunker(t, paint)
+            SetPiece.TROPHY -> drawTrophyRoom(t, paint)
+            SetPiece.PUB -> drawPub(t, paint)
+            SetPiece.CINEMA -> drawCinema(t, paint)
+            SetPiece.QUIZ_STUDIO -> drawQuizStudio(t, paint)
         }
     }
+}
+
+private fun DrawScope.drawCinema(t: Float, paint: Paint) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF07040A), Color(0xFF1A0710), Color(0xFF07030A))))
+    // Screen glowing behind, with a flickering projected "film".
+    val sw = size.width * 0.86f
+    val sh = sw * 0.42f
+    val screen = Offset((size.width - sw) / 2, size.height * 0.06f)
+    val flick = 0.85f + 0.15f * sin(t * 23f) * sin(t * 7f)
+    drawRect(Color(0xFF1C2233), screen - Offset(6f, 6f), Size(sw + 12f, sh + 12f))
+    drawRect(Brush.linearGradient(listOf(Color(0xFF8EC5FF).copy(alpha = flick), Color(0xFFFFE0B2).copy(alpha = flick), Color(0xFFB39DDB).copy(alpha = flick)), start = screen, end = screen + Offset(sw, sh)), screen, Size(sw, sh))
+    // Silhouette "scene": two figures and a horizon on the screen.
+    drawRect(Color(0x55000000), Offset(screen.x, screen.y + sh * 0.7f), Size(sw, sh * 0.3f))
+    drawCircle(Color(0x88000000), sh * 0.08f, Offset(screen.x + sw * (0.3f + 0.02f * sin(t)), screen.y + sh * 0.5f))
+    drawRect(Color(0x88000000), Offset(screen.x + sw * (0.3f + 0.02f * sin(t)) - sh * 0.06f, screen.y + sh * 0.58f), Size(sh * 0.12f, sh * 0.15f))
+    paint.textSize = sh * 0.09f
+    paint.color = Color(0xCCFFFFFF).toArgb()
+    paint.textAlign = Paint.Align.CENTER
+    drawContext.canvas.nativeCanvas.drawText("NOW SHOWING: FOX PROTOCOL", size.width / 2, screen.y + sh * 0.18f, paint)
+    paint.textAlign = Paint.Align.LEFT
+    // Projector beam from the back, with drifting light.
+    val src = Offset(size.width * 0.5f, size.height * 1.05f)
+    val beam = Path().apply { moveTo(src.x - 10f, src.y); lineTo(screen.x, screen.y + sh); lineTo(screen.x + sw, screen.y + sh); lineTo(src.x + 10f, src.y); close() }
+    drawPath(beam, Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x0AFFFFFF)), startY = screen.y, endY = src.y))
+    // Velvet seat rows.
+    for (r in 0 until 4) {
+        val y = size.height * (0.55f + r * 0.11f)
+        val seatW = size.width / (9f - r)
+        var x = -seatW * 0.3f * (r % 2)
+        while (x < size.width) {
+            drawRoundRect(Color(0xFF6A0F1E).copy(alpha = 0.95f), Offset(x + seatW * 0.06f, y), Size(seatW * 0.88f, size.height * 0.09f), CornerRadius(14f))
+            drawRoundRect(Color(0x33FFFFFF), Offset(x + seatW * 0.1f, y + 4f), Size(seatW * 0.8f, 6f), CornerRadius(3f))
+            x += seatW
+        }
+    }
+    // Aisle lights.
+    for (i in 0 until 6) drawCircle(Color(0xFFFFB74D).copy(alpha = 0.6f), 4f, Offset(size.width * 0.04f, size.height * (0.55f + i * 0.08f)))
+    drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xCC000000)), center = center, radius = size.maxDimension * 0.75f))
+}
+
+private fun DrawScope.drawQuizStudio(t: Float, paint: Paint) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0A0420), Color(0xFF1B0B45), Color(0xFF050212))))
+    // Big LED wall: concentric rings pulsing.
+    val c = Offset(size.width / 2, size.height * 0.32f)
+    for (i in 8 downTo 1) {
+        val r = size.width * 0.07f * i + (t * 40f) % (size.width * 0.07f)
+        drawCircle(
+            (if (i % 2 == 0) Color(0xFF7C4DFF) else Color(0xFF2E6BFF)).copy(alpha = 0.10f + 0.04f * sin(t * 2f + i)),
+            r, c, style = Stroke(size.width * 0.015f),
+        )
+    }
+    // Sweeping spotlights.
+    for (k in 0..1) {
+        val base = Offset(if (k == 0) size.width * 0.1f else size.width * 0.9f, 0f)
+        val ang = (if (k == 0) 0.35f else -0.35f) + 0.25f * sin(t * 0.8f + k * 2f)
+        val tip = Offset(base.x + sin(ang) * size.height, base.y + cos(ang) * size.height)
+        val beam = Path().apply {
+            moveTo(base.x, base.y)
+            lineTo(tip.x - size.width * 0.18f, tip.y)
+            lineTo(tip.x + size.width * 0.18f, tip.y)
+            close()
+        }
+        drawPath(beam, Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color.Transparent), startY = 0f, endY = size.height))
+    }
+    // Floor reflection + logo.
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x552E6BFF)), startY = size.height * 0.6f, endY = size.height))
+    paint.textSize = size.width * 0.07f
+    paint.color = Color(0xFFFFC72C).toArgb()
+    paint.textAlign = Paint.Align.CENTER
+    paint.isFakeBoldText = true
+    drawContext.canvas.nativeCanvas.drawText("BEAT THE TAFF", size.width / 2, size.height * 0.1f, paint)
+    paint.isFakeBoldText = false
+    paint.textAlign = Paint.Align.LEFT
 }
 
 private fun DrawScope.drawLounge(t: Float) {

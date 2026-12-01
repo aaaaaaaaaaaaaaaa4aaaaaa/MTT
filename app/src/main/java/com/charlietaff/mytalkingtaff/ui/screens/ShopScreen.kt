@@ -188,6 +188,15 @@ private fun StatsList(player: PlayerState) {
         add("Energy fed" to player.stat(Stat.FEEDS))
         add("Soundboard hits" to player.stat(Stat.SOUNDBOARD))
         add("Check-in streak" to player.checkInStreak)
+        add("Beat the Taff played" to player.stat(Stat.QUIZ_PLAYED))
+        add("Beat the Taff wins" to player.stat(Stat.QUIZ_WINS))
+        add("sudo all-in wins" to player.stat(Stat.QUIZ_ROOT_WINS))
+        add("Quiz answers correct" to player.stat(Stat.QUIZ_CORRECT))
+        add("Best Cash Builder pot" to player.stat(Stat.QUIZ_BEST_POT))
+        add("Biggest quiz prize" to player.stat(Stat.QUIZ_BEST_PRIZE))
+        add("Film hot-takes heard" to player.stat(Stat.FILM_TAKES))
+        add("Film trivia correct" to player.stat(Stat.FILM_TRIVIA_CORRECT))
+        add("Scene pitches" to player.stat(Stat.PITCHES))
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
