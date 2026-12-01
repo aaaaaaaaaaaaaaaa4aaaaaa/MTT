@@ -1,1 +1,130 @@
-# MTT
+# My Talking Taff
+
+An offline Android toy/game starring **Charlie Taff**: a Leicester City diehard who lives in a (strictly pretend) Kali Linux root shell, will not shut up about Jamie Vardy and 2015/16, and has a film opinion for every occasion.
+
+Kotlin, Jetpack Compose with Canvas rendering, and no network access at all. Each push to GitHub builds an installable APK (see [Getting the APK](#getting-the-apk)).
+
+## Features
+
+| Mode | What it does |
+|---|---|
+| **Command Den** (home) | Charlie stands in a room you pick: King Power Blue Lounge, Kali Bunker, 2015/16 Trophy Room or Matchday Pub. Tap his head, body or "boots". Swipe sideways to spin him between his 3D angles, swipe up to launch him, long-press for **Root Overclock**. He talks through TextToSpeech with live subtitles. There are three meters (Vardy Hype, Root Uptime, Matchday Banter), feeding (Red Bull, espresso, `sudo apt update`), a daily check-in and an optional Talking-Tom style **talk-back** mode that uses the mic. |
+| **Foxes Gambit** (chess) | Full rules: castling, en passant, promotion, check, mate, stalemate, threefold repetition, the fifty-move rule and insufficient material. It also has a SAN move log, captured-piece bars, an eval bar, undo, board flip and a choice of colour. Four AI tiers: Sunday League, LCFC Academy, Vardy Counter-Attack and Root Access. Charlie comments as the evaluation swings. |
+| **`./8ball.sh`** | Type a question or pick a quick prompt, then shake the phone or tap Execute. The screen glitches, the phone rumbles and Charlie gives a yes, maybe or savage no. |
+| **Chat Shit, Get Saved** (pens) | Swipe to shoot past Charlie in goal, or swap and dive to save his shots. Rounds are five penalties, with streaks and high scores. |
+| **`taff@kali:~$`** | A toy bash prompt (`nmap --banter`, `ping kingpower.local`, `sudo vardy --party`, `neofetch`, `cowsay`, …) that prints animated output, plus a soundboard. |
+| **Beat the Taff** (quiz) | A quiz show in three stages. **Cash Builder** gives you 45 seconds of rapid-fire questions to build a Fox Coin pot. **Offers** lets you pick a deal: Safe Seat, Fair Play, Vardy Run or `sudo all-in`, each trading pot size against clock time. **Clock Duel** is a head-to-head against Charlie, where only the answering side's clock runs. He roasts you when he answers fast, and blames lag, a bad script or VAR when he slips. There are 105 offline questions across Cinema, Leicester & Football, Tech & Kali, and Brainteasers, with difficulty that ramps up. |
+| **Cinema & Director's Cut** | Film hot-takes roulette (Charlie rates 32 films in a critic voice), five-question film trivia, and a scene-pitch generator that Charlie reads in a trailer voice while letterbox bars slide in. Letterbox and 35mm grain toggles are on this screen. |
+| **Shop & Achievements** | Spend Fox Coins on rooms (including the Late-Night Film Screening Room), screen filters (CRT green, PS1 dither, Leicester blue glow, 35mm film stock) and wearables (scarf, hacker shades, hoodie, Premier League crown, fox ears). There are 24 achievements and a career stats page. |
+
+## Getting the APK
+
+`.github/workflows/build-apk.yml` runs on every push and does three things:
+
+1. Runs the chess-engine unit tests.
+2. Builds the debug and release APKs. The release APK is signed with the debug key so it installs directly.
+3. Uploads both APKs as the **MyTalkingTaff-apk** artifact.
+
+To install from GitHub: open **Actions**, pick the latest **Build APK** run, download the artifact, unzip it and install the `.apk`. Your phone has to allow installs from unknown sources.
+
+To build locally (needs the Android SDK and JDK 17): `./gradlew assembleDebug`.
+
+## Presentation and sound
+
+* **Character rig** (`character/`). Springs drive squash-and-stretch (volume-preserving `scaleX`/`scaleY`) and lean. Big reactions get camera punch-ins on the face, and impacts get hit-stop.
+  * Every pose has its own physical reaction. Brow overlays and emotes (sweat drop, anger vein, !, ?, dizzy stars, sparkles) push each expression further than the static render can.
+  * Charlie holds animated props: a clapperboard that snaps, a scrolling 35mm strip, an energy can, an espresso that steams, a glowing terminal visor, a smoking stadium flare and popcorn.
+  * **Lighting:** each set has its own rig. A rim-light silhouette sits behind Charlie. Key light, under-shadow and hair gloss are composited in a layer with `SrcAtop`, so they only land on his silhouette.
+* **Sets** (`ui/Stage.kt`). Each set has four planes: backdrop, Charlie, a desk with props, and a foreground with dust motes, lens flares, scanlines or grain. Parallax comes from device tilt (`TiltSensor`) plus where your finger is.
+* **Juice** (`ui/fx/`). Full-screen confetti, sparks and flashes (`FxOverlay`), screen shake, springy press feedback on every button, and cards that spring in.
+* **Sound engine** (`audio/SoundEngine.kt`) has three channels:
+  * **SFX:** SoundPool with 26 synthesised effects, including clapper, ticks, buzzer slam, comic impact, crowd chant, whoosh, film sting and projector.
+  * **Voice:** TTS with five presets: Standard, Hype Vardy Commentary, Film Critic, Root/Glitch and Trailer.
+  * **Ambience:** synthesised looping beds (stadium, server room, studio, pub, projector, tension) that crossfade between screens. They duck while Charlie talks and switch to a heartbeat tension bed during quiz clocks.
+
+  The mixer in Settings has a volume slider and a mute for each channel, plus the master mute.
+
+## Architecture
+
+```
+┌──────────────────────────── MainActivity ────────────────────────────┐
+│  TaffTheme → TaffApp (bottom nav, toasts, mic permission, filter)    │
+│     ├─ HomeScreen ── Stage(parallax) + CharlieView(interactive)      │
+│     ├─ QuizScreen ── Stage(studio) + Cash Builder/Offers/Duel ← QuizSession │
+│     ├─ FilmScreen ── Stage(cinema) + roulette/trivia/pitch  ← FilmSession   │
+│     ├─ GamesHubScreen → Chess / Oracle / Pens / Terminal             │
+│     ├─ ChessScreen ─ Board / StatusPanel / History  ← ChessSession   │
+│     ├─ OracleScreen ─ EightBall + ShakeDetector                      │
+│     ├─ PenaltyScreen ─ Canvas mini-game                              │
+│     ├─ TerminalScreen ─ fake bash + Soundboard                       │
+│     └─ ShopScreen ─ shop / achievements / stats                      │
+└──────────────────────────────┬───────────────────────────────────────┘
+                               │ (one shared AndroidViewModel)
+┌──────────────────────────── TaffViewModel ───────────────────────────┐
+│ perform(state, line, sfx, buzz)  ← every reaction goes through this  │
+│ mutate { PlayerState }          ← DataStore write + achievements     │
+│                                                                      │
+│ CharacterController(+springs) SoundEngine(SFX/Voice/Ambience) Haptics│
+│ TaffAssets  GameStore  VoiceEcho  ShakeDetector  TiltSensor          │
+│ ChessSession  QuizSession  FilmSession   fxEvents → FxOverlay        │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+* **Character engine** (`character/`)
+  * `TaffAssets` resolves a render for each of the seven states: `IDLE`, `TALKING`, `CELEBRATING`, `HACKER_SMUG`, `THINKING`, `ANNOYED` and `HYPED`.
+  * `StateLook` layers procedural effects on top of the render: tint, saturation, tilt, bob, jump, slide, shake, chromatic glitch, CRT scanlines and aura.
+  * `TaffCharacter` also draws breathing, blinks in sampled skin colour, a flinch on pokes, and an audio-reactive jaw drop and scale bounce. The jaw is driven by TTS word-boundary pulses, or by the mic level in talk-back mode.
+  * The same file handles the turntable spin, the "yeet" with its top-down render, and accessories. Accessories are drawn against per-render face anchors, so they follow every pose.
+* **Asset config and fallback.** Renders are found by name at runtime, in this order:
+  1. A file named `taff_<state>.png`, e.g. `taff_celebrating.png`, in `res/drawable-nodpi/` or `assets/renders/`.
+  2. The `states` list in `assets/taff_renders.json`.
+  3. Built-in defaults.
+  4. The base render plus that state's `StateLook` effects.
+
+  To add new 3D renders, drop the PNGs in and (optionally) add their anchors to the JSON. No Kotlin changes are needed.
+* **Chess** (`chess/`)
+  * `Chess.kt` is pure Kotlin with no Android imports. It handles move generation, legality, SAN, FEN and draw rules, and is perft-verified on five standard positions in `ChessEngineTest`.
+  * `ChessAI.kt` is a negamax search with alpha-beta pruning, iterative deepening, quiescence, MVV-LVA and killer-move ordering, check extensions and piece-square tables.
+  * Each tier sets search depth, time budget, blunder rate, evaluation noise and an "aggression" style. The Vardy tier gets king-attack bonuses and is willing to sacrifice pawns.
+* **Audio.**
+  * `TtsEngine` uses an en-GB voice (a male voice where the engine has one) with adjustable pitch and rate.
+  * `SfxEngine` synthesises every sound effect (horn, cheer, clacks, buzzer, whistle, glitch, …) into WAV files on first launch and plays them through SoundPool, so the APK ships no audio files.
+  * `VoiceEcho` records with `AudioRecord`, detects when you stop talking, and plays the phrase back through `AudioTrack` at ×1.45 speed and pitch.
+* **Persistence.** `GameStore` saves coins, unlocks, equipped items, settings, meters and every stat counter to DataStore Preferences. Stats are stored under dynamic `stat_*` keys, so adding a stat never needs a migration.
+* **Lifecycle.** The mic and meter decay pause in `onStop`. TTS, SoundPool and the recorder are released in `ViewModel.onCleared`. The shake listener is registered only while the Oracle screen is on screen.
+* **Responsive layout.** The app is portrait-first. On wide screens (foldables, tablets, landscape), the Den and Chess screens switch to two-pane layouts. Charlie is always fitted to his box by aspect ratio and anchored to the bottom, and the chess board is sized to `min(width, height × 0.56)`.
+
+## File tree
+
+```
+.github/workflows/build-apk.yml        CI: tests + APKs → artifact
+settings.gradle.kts / build.gradle.kts / gradle.properties / gradlew
+app/build.gradle.kts                    AGP 8.10, Kotlin 2.1, Compose BOM, DataStore
+app/src/main/AndroidManifest.xml        RECORD_AUDIO (optional), VIBRATE, TTS query
+app/src/main/assets/taff_renders.json   render manifest: anchors + state → render map
+app/src/main/res/drawable-nodpi/        taff_front / three_quarter / profile_left / profile_right / top
+app/src/main/java/com/charlietaff/mytalkingtaff/
+├── MainActivity.kt                     edge-to-edge host, foreground/background hooks
+├── TaffApp.kt                          nav bar, toasts, mic permission, global filter
+├── TaffViewModel.kt                    the brain: reactions, economy, settings, games
+├── audio/   SoundEngine.kt (mixer, ducking)  SfxEngine.kt  TtsEngine.kt (VoicePreset)
+│            AmbienceEngine.kt  VoiceEcho.kt
+├── device/  Haptics.kt  ShakeDetector.kt  TiltSensor.kt
+├── data/    GameStore.kt
+├── character/ AssetConfig.kt  CharacterController.kt  TaffCharacter.kt  Juice.kt
+│              Props.kt  Expressions.kt  Accessories.kt
+├── fx/      Particles.kt (confetti, sparks, smoke, dust, popcorn, stars, code)
+├── chess/   Chess.kt  ChessAI.kt
+├── quiz/    QuizBank.kt (105 questions)  BeatTheTaff.kt (cash builder, offers, clock duel)
+├── film/    FilmContent.kt (film takes, pitch generator)
+├── content/ TaffLines.kt  ShowLines.kt  Oracle.kt  Terminal.kt
+├── game/    Progression.kt  ChessSession.kt  QuizSession.kt  FilmSession.kt
+└── ui/      Components.kt  CharlieView.kt  Stage.kt  RoomBackground.kt  ScreenFilters.kt
+             fx/Fx.kt (FxOverlay, ScreenShake, CinemaOverlay, springPress, springIn)
+             theme/Theme.kt
+             screens/ Home  Quiz  Film  GamesHub  Chess  Oracle  Penalty  Terminal  Shop
+app/src/test/.../chess/ChessEngineTest.kt   perft + rules + AI tests
+app/src/test/.../quiz/BeatTheTaffTest.kt    question bank, deck, cash builder, offers, clock duel, film content
+```
+
+All the hacking in the app is fictional and harmless. No command touches a network.

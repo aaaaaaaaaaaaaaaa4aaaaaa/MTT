@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ears -->
+    <path android:fillColor="#F28C28" android:pathData="M30,30 L44,44 L34,52 Z" />
+    <path android:fillColor="#F28C28" android:pathData="M78,30 L64,44 L74,52 Z" />
+    <!-- head -->
+    <path android:fillColor="#F28C28" android:pathData="M34,44 L74,44 L80,58 L54,82 L28,58 Z" />
+    <!-- white cheeks -->
+    <path android:fillColor="#FFFFFF" android:pathData="M28,58 L46,62 L54,82 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M80,58 L62,62 L54,82 Z" />
+    <!-- nose -->
+    <path android:fillColor="#0B1020" android:pathData="M50,76 L58,76 L54,82 Z" />
+    <!-- eyes as a terminal prompt -->
+    <path android:fillColor="#00FF7F" android:pathData="M40,52 L46,55 L40,58 L40,56 L43,55 L40,54 Z" />
+    <path android:fillColor="#00FF7F" android:pathData="M58,57 L68,57 L68,59 L58,59 Z" />
+</vector>

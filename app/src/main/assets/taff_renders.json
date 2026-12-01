@@ -1,0 +1,22 @@
+{
+  "_comment": "Charlie's render manifest. Drop a PNG named taff_<anything>.png into res/drawable-nodpi (or assets/renders/) and describe it here. A render named after a state (taff_celebrating, taff_hacker_smug, ...) is picked up for that state automatically, even without an entry. Coordinates are 0..1 fractions of the image.",
+  "base": "taff_front",
+  "turntable": ["taff_front", "taff_three_quarter", "taff_profile_right", "taff_profile_left"],
+  "airborne": "taff_top",
+  "renders": {
+    "taff_front":         { "facing": "front", "eyeL": [0.413, 0.257], "eyeR": [0.533, 0.257], "eyeSize": 0.05,  "mouth": [0.47, 0.39],  "headTop": [0.47, 0.02], "neck": [0.47, 0.53], "faceW": 0.29 },
+    "taff_three_quarter": { "facing": "right", "eyeL": [0.516, 0.264], "eyeR": [0.638, 0.262], "eyeSize": 0.045, "mouth": [0.565, 0.377], "headTop": [0.56, 0.0], "neck": [0.55, 0.52], "faceW": 0.25 },
+    "taff_profile_right": { "facing": "right", "eyeL": [0.82, 0.232], "eyeSize": 0.04, "mouth": [0.81, 0.355], "headTop": [0.62, 0.0], "neck": [0.70, 0.52], "faceW": 0.30 },
+    "taff_profile_left":  { "facing": "left",  "eyeL": [0.18, 0.24], "eyeSize": 0.055, "mouth": [0.09, 0.36], "headTop": [0.40, 0.0], "neck": [0.35, 0.52], "faceW": 0.40 },
+    "taff_top":           { "facing": "top",   "headTop": [0.55, 0.45], "neck": [0.55, 0.6], "faceW": 0.5 }
+  },
+  "states": {
+    "IDLE":        { "renders": ["taff_front"] },
+    "TALKING":     { "renders": ["taff_front"] },
+    "CELEBRATING": { "renders": ["taff_three_quarter", "taff_front"] },
+    "HACKER_SMUG": { "renders": ["taff_three_quarter", "taff_front"] },
+    "THINKING":    { "renders": ["taff_profile_right", "taff_front"] },
+    "ANNOYED":     { "renders": ["taff_profile_left", "taff_front"] },
+    "HYPED":       { "renders": ["taff_front"] }
+  }
+}
