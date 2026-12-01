@@ -197,6 +197,9 @@ private fun StatsList(player: PlayerState) {
         add("Film hot-takes heard" to player.stat(Stat.FILM_TAKES))
         add("Film trivia correct" to player.stat(Stat.FILM_TRIVIA_CORRECT))
         add("Scene pitches" to player.stat(Stat.PITCHES))
+        add("Voice lines played" to player.stat(Stat.LINES_PLAYED))
+        add("Things you made Taff say" to player.stat(Stat.CUSTOM_SAYS))
+        add("Liked lines" to player.likedLines.size)
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),

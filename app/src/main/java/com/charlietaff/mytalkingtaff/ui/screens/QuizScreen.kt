@@ -91,8 +91,8 @@ fun QuizScreen(vm: TaffViewModel) {
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                stage(Modifier.fillMaxWidth().weight(0.42f))
-                Column(Modifier.fillMaxWidth().weight(0.58f).padding(horizontal = 12.dp, vertical = 8.dp)) { QuizPanel(vm, q) }
+                stage(Modifier.fillMaxWidth().weight(0.34f))
+                Column(Modifier.fillMaxWidth().weight(0.66f).padding(horizontal = 12.dp, vertical = 8.dp)) { QuizPanel(vm, q) }
             }
         }
     }
@@ -118,7 +118,12 @@ private fun ColumnScope.QuizPanel(vm: TaffViewModel, q: QuizSession) {
         modifier = Modifier.fillMaxWidth().weight(1f),
         label = "quizPhase",
     ) { phase ->
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // One scroll container for every phase, so long questions and the answer buttons
+        // are always reachable on small phones (the panel used to clip them).
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             when (phase) {
                 QuizPhase.LOBBY -> Lobby(vm, q)
                 QuizPhase.CASH_BUILDER -> CashBuilderPanel(q)
@@ -133,7 +138,7 @@ private fun ColumnScope.QuizPanel(vm: TaffViewModel, q: QuizSession) {
 @Composable
 private fun Lobby(vm: TaffViewModel, q: QuizSession) {
     val player by vm.player.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("BEAT THE TAFF", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 26.sp)
         Rule("1", "Cash Builder", "45 seconds of rapid-fire questions. Every right answer adds Fox Coins to your pot. Three in a row adds a bonus.")
         Rule("2", "The Offers", "Pick a deal. Safe Seat halves the pot for a big time lead. sudo all-in pays five times the pot, with 20 seconds on your clock.")
@@ -240,7 +245,7 @@ private fun AnswerButton(label: String, bg: Color, enabled: Boolean, modifier: M
 
 @Composable
 private fun OffersPanel(q: QuizSession) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("THE OFFERS", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
         Text("You built a pot of ${q.pot} 🦊 from ${q.cashCorrect} right answers. Pick your deal.", color = TaffColors.Muted, fontSize = 13.sp)
         q.offers.forEachIndexed { i, o -> OfferCard(o, Modifier.springIn(i)) { q.choose(o) } }
@@ -329,7 +334,7 @@ private fun DuelClock(label: String, ms: Long, total: Long, active: Boolean, mod
 
 @Composable
 private fun ResultPanel(q: QuizSession) {
-    Column(Modifier.fillMaxSize().springIn(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp).springIn(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (q.playerWon) "YOU BEAT THE TAFF!" else "THE TAFF WINS", color = if (q.playerWon) TaffColors.Gold else Color(0xFFFF80AB), fontWeight = FontWeight.Black, fontSize = 28.sp, textAlign = TextAlign.Center)
         Text(
             if (q.playerWon) "+${q.prize} Fox Coins (${q.chosen?.title})" else "Your pot goes back into his server. +5 🦊 consolation pint.",
