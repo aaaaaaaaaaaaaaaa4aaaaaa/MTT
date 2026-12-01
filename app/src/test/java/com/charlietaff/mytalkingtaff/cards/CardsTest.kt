@@ -13,7 +13,7 @@ class CardsTest {
     // ---------------- catalog ----------------
     @Test fun catalogIsWellFormed() {
         val all = CardCatalog.all
-        assertEquals(67, all.size)
+        assertEquals(76, all.size)
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals((1..all.size).toList(), all.map { it.number })
         all.forEach { c ->

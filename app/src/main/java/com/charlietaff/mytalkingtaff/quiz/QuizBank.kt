@@ -7,6 +7,17 @@ enum class QuizCategory(val label: String, val emoji: String) {
     FOOTBALL("Leicester & Football", "⚽"),
     TECH("Tech & Kali Lore", "🖥️"),
     BRAIN("Brainteasers", "🧠"),
+    KARTS("Go-karts & Racing", "🏎️"),
+    AI("AI & Machines", "🤖"),
+    BRIGHTON("Brighton & the Albion", "🔵"),
+    ;
+
+    companion object {
+        /** Charlie's show. */
+        val CHARLIE: Set<QuizCategory> = setOf(CINEMA, FOOTBALL, TECH, BRAIN)
+        /** Ben's show: karts, AI and the Seagulls, with a few brainteasers to keep it fair. */
+        val BEN: Set<QuizCategory> = setOf(KARTS, AI, BRIGHTON, BRAIN)
+    }
 }
 
 /** [answers] holds the correct answer first; options are shuffled when the question is asked. */
@@ -33,6 +44,9 @@ object QuizBank {
     private val F = QuizCategory.FOOTBALL
     private val T = QuizCategory.TECH
     private val B = QuizCategory.BRAIN
+    private val K = QuizCategory.KARTS
+    private val A = QuizCategory.AI
+    private val G = QuizCategory.BRIGHTON
 
     val all: List<Question> = listOf(
         // ---------------- Cinema & Film ----------------
@@ -121,6 +135,82 @@ object QuizBank {
         q(T, 24, 1, "What does HTML stand for?", "HyperText Markup Language", "High Tech Modern Language", "Hyperlink Text Making Language"),
         q(T, 25, 2, "What is binary 1010 in decimal?", "10", "12", "8"),
 
+        // ---------------- Go-karts & Racing (Ben) ----------------
+        q(K, 1, 1, "How many wheels does a standard go-kart have?", "4", "3", "6"),
+        q(K, 2, 1, "What does the chequered flag signal?", "The end of the race", "A hazard ahead", "The pit lane is open"),
+        q(K, 3, 1, "What does a yellow flag mean on track?", "Caution, hazard ahead", "Race over", "Let a faster car through"),
+        q(K, 4, 2, "Which Nintendo racing series has a track called Rainbow Road?", "Mario Kart", "F-Zero Grand Prix", "Pokémon Racers"),
+        q(K, 5, 2, "Racing \"slick\" tyres have no…", "Tread pattern", "Rubber", "Air"),
+        q(K, 6, 2, "In a corner, the \"apex\" is the point…", "Closest to the inside of the bend", "Where you brake hardest", "At the pit entrance"),
+        q(K, 7, 2, "Which British driver won his first F1 title with McLaren in 2008?", "Lewis Hamilton", "Jenson Button", "Nigel Mansell"),
+        q(K, 8, 2, "A blue flag tells a driver to…", "Let a faster car past", "Stop in the pits", "Slow for an accident"),
+        q(K, 9, 3, "Which circuit hosts the British Grand Prix?", "Silverstone", "Brands Hatch", "Donington Park"),
+        q(K, 10, 3, "What does DRS stand for in Formula 1?", "Drag Reduction System", "Direct Race Speed", "Dynamic Rear Spoiler"),
+        q(K, 11, 3, "How many points does an F1 race winner score today?", "25", "10", "15"),
+        q(K, 12, 3, "For a wide corner, which way do racers usually enter to get the best line?", "From the outside", "From the inside", "Straight down the middle"),
+
+        q(K, 13, 1, "What does a red flag mean in motorsport?", "The session is stopped", "The race has finished", "The pit lane is open"),
+        q(K, 14, 1, "Which tiny country hosts a famous street-circuit Grand Prix?", "Monaco", "Luxembourg", "Malta"),
+        q(K, 15, 1, "Which F1 team has a prancing horse badge?", "Ferrari", "Lamborghini", "Porsche"),
+        q(K, 16, 1, "Where do cars line up before a race starts?", "The grid", "The paddock", "The pit wall"),
+        q(K, 17, 1, "What is a pit stop mainly for?", "Changing tyres and servicing the car", "Resting the driver", "Judging the race"),
+        q(K, 18, 2, "A \"chicane\" is a…", "Tight S-bend in the track", "Type of tyre", "Safety car"),
+        q(K, 19, 2, "Most go-karts have what kind of suspension?", "None", "Air suspension", "Hydraulic suspension"),
+        q(K, 20, 2, "Which German won seven F1 titles, five of them with Ferrari?", "Michael Schumacher", "Sebastian Vettel", "Nico Rosberg"),
+        q(K, 21, 2, "What does the safety car do in a race?", "Leads the field slowly while a hazard is cleared", "Wins the race", "Takes drivers to the pits"),
+        q(K, 22, 2, "Which Italian circuit is nicknamed the Temple of Speed?", "Monza", "Silverstone", "Spa-Francorchamps"),
+
+        // ---------------- AI & Machines (Ben) ----------------
+        q(A, 1, 1, "What does AI stand for?", "Artificial Intelligence", "Automated Input", "Advanced Internet"),
+        q(A, 2, 1, "What is a \"prompt\"?", "The text you give an AI to respond to", "A type of computer chip", "A phone battery"),
+        q(A, 3, 1, "When an AI confidently makes something up, it's called a…", "Hallucination", "Reboot", "Overclock"),
+        q(A, 4, 1, "Which company makes the Claude AI models?", "Anthropic", "Netflix", "Spotify"),
+        q(A, 5, 2, "Which board game did AlphaGo beat world champion Lee Sedol at in 2016?", "Go", "Chess", "Monopoly"),
+        q(A, 6, 2, "Which computer beat chess champion Garry Kasparov in 1997?", "Deep Blue", "HAL 9000", "Skynet"),
+        q(A, 7, 2, "A neural network is loosely inspired by…", "The brain", "A spider's web", "A road map"),
+        q(A, 8, 2, "In AI, \"training data\" is…", "The examples a model learns from", "A model's password", "A cheat sheet for users"),
+        q(A, 9, 2, "Who proposed the famous \"Turing test\"?", "Alan Turing", "Ada Lovelace", "Tim Berners-Lee"),
+        q(A, 10, 3, "What does GPT stand for in ChatGPT?", "Generative Pre-trained Transformer", "General Purpose Terminal", "Great Python Tool"),
+        q(A, 11, 3, "In language models, a \"token\" is roughly…", "A chunk of a word", "A coin", "A password"),
+        q(A, 12, 3, "A chatbot's \"context window\" is how much…", "Text it can consider at once", "Screen it can show", "Power it uses"),
+
+        q(A, 13, 1, "What is machine learning?", "Computers learning patterns from data", "Typing faster", "Repairing machines"),
+        q(A, 14, 1, "Which voice assistant is made by Apple?", "Siri", "Alexa", "Cortana"),
+        q(A, 15, 1, "Which voice assistant is made by Amazon?", "Alexa", "Siri", "Bixby"),
+        q(A, 16, 1, "A robot built to look like a human is called…", "Humanoid", "Hyperlink", "Hypervisor"),
+        q(A, 17, 1, "A step-by-step set of instructions for a computer is an…", "Algorithm", "Browser", "Cookie"),
+        q(A, 18, 1, "What is a chatbot?", "A program you hold a conversation with", "A cooking robot", "A tiny keyboard"),
+        q(A, 19, 1, "What does CPU stand for?", "Central Processing Unit", "Computer Power Unit", "Core Program Utility"),
+        q(A, 20, 2, "Which language is most used for machine learning?", "Python", "CSS", "HTML"),
+        q(A, 21, 2, "What does LLM stand for?", "Large Language Model", "Long Learning Machine", "Light Logic Module"),
+        q(A, 22, 3, "Many self-driving cars use LIDAR, which measures distance using…", "Laser light", "Sound", "Magnets"),
+        q(A, 23, 3, "GPUs are popular for AI because they…", "Do many calculations in parallel", "Are cheap", "Never get hot"),
+
+        // ---------------- Brighton & the Albion (Ben) ----------------
+        q(G, 1, 1, "What is Brighton & Hove Albion's nickname?", "The Seagulls", "The Foxes", "The Magpies"),
+        q(G, 2, 1, "What colours is Brighton's famous home shirt?", "Blue and white stripes", "Red and white", "Yellow and green"),
+        q(G, 3, 1, "Brighton is on which coast of England?", "The south coast", "The north coast", "The east coast"),
+        q(G, 4, 2, "Brighton's stadium, the Amex, is in which village?", "Falmer", "Hove", "Lewes"),
+        q(G, 5, 2, "Which famous seaside landmark is a pier in Brighton?", "Palace Pier", "Blackpool Tower", "The Spinnaker"),
+        q(G, 6, 2, "Brighton's first Premier League season was…", "2017–18", "1992–93", "2009–10"),
+        q(G, 7, 2, "In 2023, Brighton reached the semi-finals of which cup?", "The FA Cup", "The League Cup", "The Europa League"),
+        q(G, 8, 3, "Which Japanese winger starred for Brighton from 2021?", "Kaoru Mitoma", "Shinji Kagawa", "Takumi Minamino"),
+        q(G, 9, 3, "Brighton finished a record 6th in the Premier League in which season?", "2022–23", "2018–19", "2020–21"),
+        q(G, 10, 3, "Which manager led Brighton to the Europa League in 2023?", "Roberto De Zerbi", "Graham Potter", "Chris Hughton"),
+
+        q(G, 11, 1, "What number does a goalkeeper usually wear?", "1", "9", "7"),
+        q(G, 12, 1, "Brighton's beach is mostly covered in…", "Pebbles", "Fine golden sand", "Rocks and moss"),
+        q(G, 13, 1, "Brighton Pride celebrates which community?", "The LGBTQ+ community", "Football fans", "Street food"),
+        q(G, 14, 2, "Brighton & Hove Albion were founded in which year?", "1901", "1881", "1923"),
+        q(G, 15, 2, "Brighton's Royal Pavilion was originally built as…", "A seaside royal residence", "A castle fortress", "A railway station"),
+        q(G, 16, 2, "The annual veteran car run from London ends in which town?", "Brighton", "Bournemouth", "Blackpool"),
+        q(G, 17, 2, "Brighton's local derby rivals, in the M23 derby, are…", "Crystal Palace", "Arsenal", "Southampton"),
+        q(G, 18, 2, "What is Brighton's club mascot?", "Gully the Seagull", "Filbert Fox", "Captain Blue"),
+        q(G, 19, 3, "Which manager took Brighton up to the Premier League in 2017?", "Chris Hughton", "Graham Potter", "Gus Poyet"),
+        q(G, 20, 3, "Which manager left Brighton for Chelsea in 2022?", "Graham Potter", "Roberto De Zerbi", "Chris Hughton"),
+        q(G, 21, 3, "Brighton moved into the Falmer stadium in which year?", "2011", "1997", "2005"),
+        q(G, 22, 3, "How many players is a football team allowed on the pitch?", "11", "9", "10"),
+
         // ---------------- Brainteasers ----------------
         q(B, 1, 1, "What is 7 × 8?", "56", "54", "64"),
         q(B, 2, 1, "How many sides does a hexagon have?", "6", "8", "5"),
@@ -158,7 +248,7 @@ object QuizBank {
  */
 class QuestionDeck(
     private val random: Random = Random.Default,
-    private val categories: Set<QuizCategory> = QuizCategory.entries.toSet(),
+    private val categories: Set<QuizCategory> = QuizCategory.CHARLIE,
 ) {
     private val used = HashSet<String>()
 

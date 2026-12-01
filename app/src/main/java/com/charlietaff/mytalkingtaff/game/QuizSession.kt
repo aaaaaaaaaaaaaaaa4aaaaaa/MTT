@@ -12,6 +12,8 @@ import com.charlietaff.mytalkingtaff.audio.VoicePreset
 import com.charlietaff.mytalkingtaff.character.CharacterState
 import com.charlietaff.mytalkingtaff.character.Emote
 import com.charlietaff.mytalkingtaff.character.Prop
+import com.charlietaff.mytalkingtaff.content.BenShowLines
+import com.charlietaff.mytalkingtaff.content.QuizLines
 import com.charlietaff.mytalkingtaff.content.ShowLines
 import com.charlietaff.mytalkingtaff.content.TaffLines
 import com.charlietaff.mytalkingtaff.device.Buzz
@@ -22,7 +24,9 @@ import com.charlietaff.mytalkingtaff.quiz.Duelist
 import com.charlietaff.mytalkingtaff.quiz.Offer
 import com.charlietaff.mytalkingtaff.quiz.OfferTier
 import com.charlietaff.mytalkingtaff.quiz.Offers
+import com.charlietaff.mytalkingtaff.Hero
 import com.charlietaff.mytalkingtaff.quiz.QuestionDeck
+import com.charlietaff.mytalkingtaff.quiz.QuizCategory
 import com.charlietaff.mytalkingtaff.quiz.TaffBrain
 import com.charlietaff.mytalkingtaff.ui.fx.FxEvent
 import kotlinx.coroutines.Job
@@ -75,6 +79,17 @@ class QuizSession(private val vm: TaffViewModel) {
         private set
 
     private var deck = QuestionDeck()
+
+    /** Who is hosting this run: Charlie ("The Taff") or Ben, with his own questions, lines and voice. */
+    var host by mutableStateOf(Hero.CHARLIE)
+        private set
+    /** In the lobby, show whoever is hosting right now; during a run, whoever started it. */
+    private val shown: Hero get() = if (phase == QuizPhase.LOBBY) vm.hero else host
+    val hostName: String get() = if (shown == Hero.BEN) "Ben" else "The Taff"
+    val showTitle: String get() = if (shown == Hero.BEN) "Beat Ben" else "Beat the Taff"
+    private val L: QuizLines get() = if (host == Hero.BEN) BenShowLines else ShowLines
+    private val voiceA: VoicePreset get() = if (host == Hero.BEN) VoicePreset.BEN else VoicePreset.HYPE_VARDY
+    private val voiceB: VoicePreset get() = if (host == Hero.BEN) VoicePreset.BEN else VoicePreset.ROOT_GLITCH
     private var cash: CashBuilder? = null
     private var duel: ClockDuel? = null
     private var brain = TaffBrain.forOffer(OfferTier.FAIR)
@@ -118,7 +133,8 @@ class QuizSession(private val vm: TaffViewModel) {
 
     fun start() {
         cancel()
-        deck = QuestionDeck(random)
+        host = vm.hero
+        deck = QuestionDeck(random, if (host == Hero.BEN) QuizCategory.BEN else QuizCategory.CHARLIE)
         cash = CashBuilder()
         duel = null
         chosen = null
@@ -131,14 +147,14 @@ class QuizSession(private val vm: TaffViewModel) {
         phase = QuizPhase.CASH_BUILDER
         vm.mutate { it.inc(Stat.QUIZ_PLAYED) }
         vm.character.showProp(Prop.VISOR, 1800)
-        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(ShowLines.cashBuilderStart), Sfx.STING, Buzz.THUD, 2600, VoicePreset.HYPE_VARDY)
+        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(L.cashBuilderStart), Sfx.STING, Buzz.THUD, 2600, voiceA)
         nextQuestion()
         startClock()
         updateTension()
     }
 
     fun intro() {
-        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(ShowLines.quizIntro), Sfx.STING, Buzz.TAP, 3500, VoicePreset.HYPE_VARDY)
+        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(L.quizIntro), Sfx.STING, Buzz.TAP, 3500, voiceA)
     }
 
     private fun startClock() {
@@ -195,12 +211,12 @@ class QuizSession(private val vm: TaffViewModel) {
     private fun commentOnLowClock(d: ClockDuel) {
         if (!warnedPlayerLow && d.turn == Duelist.PLAYER && d.playerMs in 1..9_999) {
             warnedPlayerLow = true
-            vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(ShowLines.playerTimeLow), null, null, 1500)
+            vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(L.playerTimeLow), null, null, 1500)
         }
         if (!warnedTaffLow && d.turn == Duelist.TAFF && d.taffMs in 1..9_999) {
             warnedTaffLow = true
             vm.character.emote(Emote.SWEAT, 3000)
-            vm.perform(CharacterState.ANNOYED, TaffLines.pick(ShowLines.taffTimeLow), null, Buzz.TAP, 1800)
+            vm.perform(CharacterState.ANNOYED, TaffLines.pick(L.taffTimeLow), null, Buzz.TAP, 1800)
         }
     }
 
@@ -262,10 +278,10 @@ class QuizSession(private val vm: TaffViewModel) {
                     vm.mutate { it.inc(Stat.QUIZ_CORRECT) }
                     vm.sfx.play(Sfx.CORRECT)
                     vm.fx(FxEvent.Sparks(0.5f, 0.32f, androidx.compose.ui.graphics.Color(0xFF00FF88)))
-                    vm.perform(CharacterState.THINKING, TaffLines.pick(ShowLines.playerCorrect), null, Buzz.TAP, 1500)
+                    vm.perform(CharacterState.THINKING, TaffLines.pick(L.playerCorrect), null, Buzz.TAP, 1500)
                 } else {
                     vm.slam(0.8f)
-                    if (random.nextBoolean()) vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(ShowLines.playerWrong), null, null, 1500)
+                    if (random.nextBoolean()) vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(L.playerWrong), null, null, 1500)
                 }
                 revealJob = vm.viewModelScope.launch {
                     delay(if (right) 600 else 800)
@@ -290,7 +306,7 @@ class QuizSession(private val vm: TaffViewModel) {
         updateTension()
         vm.sfx.play(Sfx.WHISTLE)
         vm.character.punchIn(1.2f, 900)
-        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(ShowLines.cashBuilderEnd), Sfx.STING, Buzz.THUD, 3000, VoicePreset.HYPE_VARDY)
+        vm.perform(CharacterState.HACKER_SMUG, TaffLines.pick(L.cashBuilderEnd), Sfx.STING, Buzz.THUD, 3000, voiceA)
     }
 
     fun choose(offer: Offer) {
@@ -306,17 +322,17 @@ class QuizSession(private val vm: TaffViewModel) {
         phase = QuizPhase.DUEL
         updateTension()
         val (line, state) = when (offer.tier) {
-            OfferTier.SAFE -> ShowLines.offerSafe to CharacterState.HACKER_SMUG
-            OfferTier.FAIR -> ShowLines.offerFair to CharacterState.TALKING
-            OfferTier.VARDY_RUN -> ShowLines.offerVardy to CharacterState.HYPED
-            OfferTier.ROOT -> ShowLines.offerRoot to CharacterState.ANNOYED
+            OfferTier.SAFE -> L.offerSafe to CharacterState.HACKER_SMUG
+            OfferTier.FAIR -> L.offerFair to CharacterState.TALKING
+            OfferTier.VARDY_RUN -> L.offerVardy to CharacterState.HYPED
+            OfferTier.ROOT -> L.offerRoot to CharacterState.ANNOYED
         }
         vm.sfx.play(Sfx.CLAPPER)
         if (offer.tier == OfferTier.ROOT) {
             vm.character.glitch(800)
             vm.fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x5500FF88), 300))
         }
-        vm.perform(state, TaffLines.pick(line), Sfx.WHOOSH, Buzz.THUD, 2400, if (offer.tier == OfferTier.ROOT) VoicePreset.ROOT_GLITCH else VoicePreset.HYPE_VARDY)
+        vm.perform(state, TaffLines.pick(line), Sfx.WHOOSH, Buzz.THUD, 2400, if (offer.tier == OfferTier.ROOT) voiceB else voiceA)
         nextQuestion()
     }
 
@@ -352,14 +368,14 @@ class QuizSession(private val vm: TaffViewModel) {
                 vm.sfx.play(Sfx.CORRECT)
                 vm.perform(
                     if (fast) CharacterState.HACKER_SMUG else CharacterState.TALKING,
-                    TaffLines.pick(if (fast) ShowLines.taffFastCorrect else ShowLines.taffSlowCorrect),
-                    null, Buzz.TAP, 1600, if (fast) VoicePreset.ROOT_GLITCH else VoicePreset.STANDARD,
+                    TaffLines.pick(if (fast) L.taffFastCorrect else L.taffSlowCorrect),
+                    null, Buzz.TAP, 1600, if (fast) voiceB else VoicePreset.STANDARD,
                 )
             } else {
                 vm.sfx.play(Sfx.WRONG)
                 vm.character.emote(Emote.SWEAT, 1600)
                 vm.character.impact(0.6f, -1f)
-                vm.perform(CharacterState.ANNOYED, TaffLines.pick(ShowLines.taffWrong), Sfx.GLITCH, Buzz.TAP, 1800)
+                vm.perform(CharacterState.ANNOYED, TaffLines.pick(L.taffWrong), Sfx.GLITCH, Buzz.TAP, 1800)
             }
             delay(900)
             if (phase == QuizPhase.DUEL && !d.isOver) {
@@ -385,17 +401,17 @@ class QuizSession(private val vm: TaffViewModel) {
                 if (offer.tier == OfferTier.ROOT) n = n.inc(Stat.QUIZ_ROOT_WINS)
                 n
             }
-            vm.addCoins(offer.prize, "Beat the Taff: ${offer.title}")
+            vm.addCoins(offer.prize, "$showTitle: ${offer.title}")
             vm.celebrate(Sfx.CHANT)
             vm.character.shake(900)
-            vm.perform(CharacterState.ANNOYED, TaffLines.pick(ShowLines.playerWins), Sfx.HORN, Buzz.GOAL, 4500)
+            vm.perform(CharacterState.ANNOYED, TaffLines.pick(L.playerWins), Sfx.HORN, Buzz.GOAL, 4500)
         } else {
             prize = 0
-            vm.addCoins(5, "Beat the Taff: consolation pint")
+            vm.addCoins(5, "$showTitle: consolation pint")
             vm.character.showProp(Prop.FLARE, 4000)
             vm.character.punchIn(1.35f, 1500)
             vm.fx(FxEvent.Shake(8f, 300))
-            vm.perform(CharacterState.CELEBRATING, TaffLines.pick(ShowLines.taffWins), Sfx.HORN, Buzz.GOAL, 4500, VoicePreset.HYPE_VARDY)
+            vm.perform(CharacterState.CELEBRATING, TaffLines.pick(L.taffWins), Sfx.HORN, Buzz.GOAL, 4500, voiceA)
         }
     }
 
