@@ -2,7 +2,7 @@
 
 An offline Android toy/game starring **Charlie Taff**: a Leicester City diehard who lives in a (strictly pretend) Kali Linux root shell, will not shut up about Jamie Vardy and 2015/16, and has a film opinion for every occasion.
 
-Kotlin, Jetpack Compose with Canvas rendering, and no network access at all. Each push to GitHub builds an installable APK (see [Getting the APK](#getting-the-apk)).
+Kotlin, Jetpack Compose with Canvas rendering. Everything works offline; the only network call reads Big Steve's public Letterboxd feed. Each push to GitHub builds an installable APK (see [Getting the APK](#getting-the-apk)).
 
 ## Features
 
@@ -14,10 +14,11 @@ Kotlin, Jetpack Compose with Canvas rendering, and no network access at all. Eac
 | **Chat Shit, Get Saved** (pens) | Swipe to shoot past Charlie in goal, or swap and dive to save his shots. Rounds are five penalties, with streaks and high scores. |
 | **`taff@kali:~$`** | A toy bash prompt (`nmap --banter`, `ping kingpower.local`, `sudo vardy --party`, `neofetch`, `cowsay`, …) that prints animated output, plus a soundboard. |
 | **Beat the Taff** (quiz) | A quiz show in three stages. **Cash Builder** gives you 45 seconds of rapid-fire questions to build a Fox Coin pot. **Offers** lets you pick a deal: Safe Seat, Fair Play, Vardy Run or `sudo all-in`, each trading pot size against clock time. **Clock Duel** is a head-to-head against Charlie, where only the answering side's clock runs. He roasts you when he answers fast, and blames lag, a bad script or VAR when he slips. There are 105 offline questions across Cinema, Leicester & Football, Tech & Kali, and Brainteasers, with difficulty that ramps up. |
-| **Cinema & Director's Cut** | Film hot-takes roulette (Charlie rates 32 films in a critic voice), five-question film trivia, and a scene-pitch generator that Charlie reads in a trailer voice while letterbox bars slide in. Letterbox and 35mm grain toggles are on this screen. |
+| **Cinema & Director's Cut** | Film hot-takes roulette (Charlie rates 32 films in a critic voice), five-question film trivia, and a scene-pitch generator that Charlie reads in a trailer voice while letterbox bars slide in. Letterbox and 35mm grain toggles are on this screen. **Big Steve** (Charlie's film rival, linked to letterboxd.com/bigsteve) answers each hot take with his own star rating in his own voice. His tab opens his Letterboxd profile and shows his recent diary from the public feed, cached for offline use. This feed is the app's only network access. |
 | **Essay Speedrun** | Mash a fake keyboard (every finger counts) to type out one of five essays, from "Is Die Hard a Christmas film?" to "Critically analyse Jamie Vardy's knee slide", against a speedrun timer. LiveSplit-style splits compare each paragraph against your personal best and highlight gold segments. Charlie throws distractions at you (group chat, Vardy highlights, Nolan trailers, `apt upgrade`): ignore them, or peek and take a time penalty. Between paragraphs you pick the strongest word. You get a grade from A* to U, Fox Coins, PBs per essay and 4 achievements. |
+| **Race Big Steve** | A top-down kart race against Big Steve, Charlie's film-critic rival, with Charlie's and Steve's heads in the karts. Drag or tilt to steer, dodge cones, oil and puddles, hit boost pads and grab Fox Coins. Steve's AI reads the road but makes human mistakes, and he trash-talks you in his own voice. Earns Fox Coins, keeps your best time, and has 3 achievements. |
 | **Voice Lab** | Make Charlie say anything you type, in any of his five voices. Browse 66 voice lines across Leicester, Vardy, Kali, Film, Banter, Hype and Taff Facts, ❤ the ones you like, and shuffle-play your liked mixtape. Liked lines also turn up in his idle chatter. |
-| **Shop & Achievements** | Spend Fox Coins on rooms (including the Late-Night Film Screening Room), screen filters (CRT green, PS1 dither, Leicester blue glow, 35mm film stock) and wearables (scarf, hacker shades, hoodie, Premier League crown, fox ears). There are 31 achievements and a career stats page. |
+| **Shop & Achievements** | Spend Fox Coins on rooms (including the Late-Night Film Screening Room), screen filters (CRT green, PS1 dither, Leicester blue glow, 35mm film stock) and wearables (scarf, hacker shades, hoodie, Premier League crown, fox ears). There are 34 achievements and a career stats page. |
 
 ## Getting the APK
 
@@ -118,7 +119,8 @@ app/src/main/java/com/charlietaff/mytalkingtaff/
 ├── fx/      Particles.kt (confetti, sparks, smoke, dust, popcorn, stars, code)
 ├── chess/   Chess.kt  ChessAI.kt
 ├── quiz/    QuizBank.kt (105 questions)  BeatTheTaff.kt (cash builder, offers, clock duel)
-├── film/    FilmContent.kt (film takes, pitch generator)
+├── film/    FilmContent.kt (film takes, pitch generator)  BigSteve.kt  Letterboxd.kt (RSS parser)  LetterboxdClient.kt
+├── race/    RaceEngine.kt (kart race vs Big Steve)
 ├── essay/   EssayContent.kt (topics, distractions, word choices)  EssayRun.kt (speedrun rules)
 ├── content/ TaffLines.kt  ShowLines.kt  Oracle.kt  Terminal.kt
 ├── game/    Progression.kt  ChessSession.kt  QuizSession.kt  FilmSession.kt

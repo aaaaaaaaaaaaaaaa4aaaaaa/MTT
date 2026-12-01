@@ -204,6 +204,8 @@ private fun StatsList(player: PlayerState) {
         add("Essay A*s" to player.stat(Stat.ESSAY_A_STARS))
         add("Essay PBs beaten" to player.stat(Stat.ESSAY_PBS))
         add("Distractions ignored" to player.stat(Stat.ESSAY_IGNORED))
+        add("Races vs Big Steve" to player.stat(Stat.RACES))
+        add("Wins vs Big Steve" to player.stat(Stat.RACE_WINS))
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),

@@ -86,6 +86,10 @@ object Stat {
     const val ESSAY_BEST_GRADE = "essay_best_grade"
     const val ESSAY_IGNORED = "essay_distractions_ignored"
     const val ESSAY_PBS = "essay_pbs"
+    const val RACES = "races"
+    const val RACE_WINS = "race_wins"
+    const val RACE_CLEAN_WINS = "race_clean_wins"
+    const val RACE_BEST_MS = "race_best_ms"
     fun essayPb(topic: String) = "essay_pb_$topic"
     fun essaySplit(topic: String, i: Int) = "essay_split_${topic}_$i"
     fun essayGold(topic: String, i: Int) = "essay_gold_${topic}_$i"
@@ -204,6 +208,9 @@ object Achievements {
             com.charlietaff.mytalkingtaff.essay.EssayContent.topics.count { t -> it.stat(Stat.essayPb(t.id)) > 0 } to com.charlietaff.mytalkingtaff.essay.EssayContent.topics.size
         },
         Achievement("essay_focus", "Unbothered", "Ignore 50 essay distractions", 60) { it.stat(Stat.ESSAY_IGNORED).coerceAtMost(50) to 50 },
+        Achievement("race_win", "Steve Slayer", "Beat Big Steve in a race", 60) { it.stat(Stat.RACE_WINS).coerceAtMost(1) to 1 },
+        Achievement("race_clean", "Clean Lap", "Beat Big Steve without hitting anything", 120) { it.stat(Stat.RACE_CLEAN_WINS).coerceAtMost(1) to 1 },
+        Achievement("race_5", "Grand Prix", "Beat Big Steve 5 times", 150) { it.stat(Stat.RACE_WINS).coerceAtMost(5) to 5 },
         Achievement("film_trivia_perfect", "Director's Cut", "Get 5/5 in Director's Cut trivia", 80) { it.stat(Stat.FILM_TRIVIA_PERFECT).coerceAtMost(1) to 1 },
     )
 

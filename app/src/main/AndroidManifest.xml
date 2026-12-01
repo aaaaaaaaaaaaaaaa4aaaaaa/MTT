@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only used to read Big Steve's public Letterboxd feed in Film mode; everything else is offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Optional: Talk-Back / Voice Echo mode. Asked for at runtime only when the toggle is switched on. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Haptic feedback for pokes, goals, the 8-ball rumble. -->
