@@ -16,7 +16,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import com.charlietaff.mytalkingtaff.R
-import com.charlietaff.mytalkingtaff.film.BigSteve
+import com.charlietaff.mytalkingtaff.film.Ben
+import com.charlietaff.mytalkingtaff.film.CharlieBoxd
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,7 +91,7 @@ fun FilmScreen(vm: TaffViewModel) {
         val panel: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
                 TabRow(selectedTabIndex = tab, containerColor = Color(0xFF14060C), contentColor = Color(0xFFFF4D6D)) {
-                    listOf("🎞️ Takes", "🎬 Trivia", "💡 Pitch", "⭐ Big Steve").forEachIndexed { i, label ->
+                    listOf("🎞️ Takes", "🎬 Trivia", "💡 Pitch", "⭐ Charlie's Boxd").forEachIndexed { i, label ->
                         Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label, fontSize = 12.sp, maxLines = 1) })
                     }
                 }
@@ -106,7 +107,7 @@ fun FilmScreen(vm: TaffViewModel) {
                         0 -> HotTakes(f, player.stat(Stat.FILM_TAKES))
                         1 -> DirectorsCut(f)
                         2 -> ScenePitch(f, player.stat(Stat.PITCHES))
-                        else -> BigSteveCorner(f)
+                        else -> CharlieBoxdCorner(f)
                     }
                 }
             }
@@ -156,15 +157,15 @@ private fun HotTakes(f: FilmSession, count: Int) {
                 }
             }
         }
-        f.steveTake?.let { t ->
+        f.benTake?.let { t ->
             androidx.compose.runtime.key(t.line) {
                 Row(
                     Modifier.fillMaxWidth().springIn().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C2233)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SteveAvatar(Modifier.size(44.dp))
+                    BenAvatar(Modifier.size(44.dp))
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text("Big Steve: ${t.stars}", color = Color(0xFF00E054), fontWeight = FontWeight.Bold)
+                        Text("Ben: ${t.stars}", color = Color(0xFF00E054), fontWeight = FontWeight.Bold)
                         Text(t.line, color = Color.White, fontSize = 13.sp)
                     }
                 }
@@ -257,36 +258,46 @@ private fun ScenePitch(f: FilmSession, count: Int) {
 }
 
 @Composable
-fun SteveAvatar(modifier: Modifier = Modifier) {
+fun CharlieAvatar(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.big_steve_head),
-        contentDescription = "Big Steve",
+        painter = painterResource(R.drawable.taff_head),
+        contentDescription = "Charlie",
         modifier = modifier.clip(CircleShape).border(2.dp, Color(0xFF00E054), CircleShape),
     )
 }
 
-/** Big Steve's corner: his Letterboxd profile and recent diary, pulled from the public feed. */
 @Composable
-private fun BigSteveCorner(f: FilmSession) {
+fun BenAvatar(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.ben_head),
+        contentDescription = "Ben",
+        modifier = modifier.clip(CircleShape).border(2.dp, Color(0xFF00E054), CircleShape),
+    )
+}
+
+/** Charlie's Letterboxd corner: his Letterboxd profile and recent diary, pulled from the public feed. */
+@Composable
+private fun CharlieBoxdCorner(f: FilmSession) {
     val uri = LocalUriHandler.current
     LaunchedEffect(Unit) { f.loadDiary() }
     val d = f.diary
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SteveAvatar(Modifier.size(72.dp))
+            CharlieAvatar(Modifier.size(72.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(BigSteve.NAME, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                Text("letterboxd.com/${BigSteve.USERNAME} · ${BigSteve.FOLLOWERS_LABEL}", color = Color(0xFF00E054), fontSize = 12.sp)
-                Text("Charlie's film rival. Rates everything in half-stars.", color = TaffColors.Muted, fontSize = 11.sp)
+                Text(CharlieBoxd.DISPLAY_NAME, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                Text("letterboxd.com/${CharlieBoxd.USERNAME} · ${CharlieBoxd.FOLLOWERS_LABEL}", color = Color(0xFF00E054), fontSize = 12.sp)
+                Text("Earth 616 · \"${CharlieBoxd.BIO}\"", color = TaffColors.Muted, fontSize = 11.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Open on Letterboxd", Modifier.weight(1f), color = Color(0xFF00E054), textColor = Color.Black) { runCatching { uri.openUri(BigSteve.PROFILE_URL) } }
+            Pill("Open on Letterboxd", Modifier.weight(1f), color = Color(0xFF00E054), textColor = Color.Black) { runCatching { uri.openUri(CharlieBoxd.PROFILE_URL) } }
             Pill(if (f.diaryLoading) "Loading…" else "\u21BB Refresh", enabled = !f.diaryLoading) { f.loadDiary(force = true) }
         }
+        Text("Favourites: " + CharlieBoxd.favourites.joinToString(" · ") { it.title }, color = TaffColors.Muted, fontSize = 12.sp)
         Text("Recent diary", color = Color.White, fontWeight = FontWeight.Bold)
         when {
-            d == null && f.diaryLoading -> Text("Fetching Big Steve's latest logs…", color = TaffColors.Muted, fontSize = 13.sp)
+            d == null && f.diaryLoading -> Text("Fetching Charlie's latest logs…", color = TaffColors.Muted, fontSize = 13.sp)
             d == null -> Text("Tap Refresh to load his diary.", color = TaffColors.Muted, fontSize = 13.sp)
             else -> {
                 if (d.fromCache) {

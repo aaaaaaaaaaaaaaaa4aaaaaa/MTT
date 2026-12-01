@@ -13,7 +13,7 @@ import com.charlietaff.mytalkingtaff.character.Prop
 import com.charlietaff.mytalkingtaff.content.ShowLines
 import com.charlietaff.mytalkingtaff.content.TaffLines
 import com.charlietaff.mytalkingtaff.device.Buzz
-import com.charlietaff.mytalkingtaff.film.BigSteve
+import com.charlietaff.mytalkingtaff.film.Ben
 import com.charlietaff.mytalkingtaff.film.Film
 import com.charlietaff.mytalkingtaff.film.LetterboxdClient
 import com.charlietaff.mytalkingtaff.film.LetterboxdResult
@@ -57,9 +57,9 @@ class FilmSession(private val vm: TaffViewModel) {
     var trailerPlaying by mutableStateOf(false)
         private set
 
-    // ---- Big Steve ----
-    /** Steve's counter-rating to the last hot take. */
-    var steveTake by mutableStateOf<BigSteve.CounterTake?>(null)
+    // ---- Ben ----
+    /** Ben's counter-rating to the last hot take. */
+    var benTake by mutableStateOf<Ben.CounterTake?>(null)
         private set
     var diary by mutableStateOf<LetterboxdResult?>(null)
         private set
@@ -76,7 +76,7 @@ class FilmSession(private val vm: TaffViewModel) {
         job = vm.viewModelScope.launch {
             spinning = true
             film = null
-            steveTake = null
+            benTake = null
             vm.character.showProp(Prop.FILM_STRIP, 2600)
             vm.perform(CharacterState.THINKING, TaffLines.pick(ShowLines.filmRouletteSpin), Sfx.PROJECTOR, Buzz.TAP, 2200, VoicePreset.FILM_CRITIC)
             // Decelerating reel: fast flicks that slow to a stop.
@@ -103,15 +103,15 @@ class FilmSession(private val vm: TaffViewModel) {
             }
             vm.perform(state, FilmTakes.monologue(pick), null, Buzz.THUD, 7000, VoicePreset.FILM_CRITIC)
             vm.mutate { it.inc(Stat.FILM_TAKES) }
-            // Big Steve answers once Charlie has finished his monologue.
+            // Ben answers once Charlie has finished his monologue.
             delay(800)
             while (vm.tts.speaking.value) delay(150)
             delay(400)
-            val counter = BigSteve.counterTake(pick)
-            steveTake = counter
+            val counter = Ben.counterTake(pick)
+            benTake = counter
             vm.sfx.play(Sfx.POP)
-            val steveState = if (counter.halfStars == pick.rating) CharacterState.TALKING else CharacterState.ANNOYED
-            vm.perform(steveState, counter.line, null, Buzz.TAP, 4000, VoicePreset.BIG_STEVE)
+            val benState = if (counter.halfStars == pick.rating) CharacterState.TALKING else CharacterState.ANNOYED
+            vm.perform(benState, counter.line, null, Buzz.TAP, 4000, VoicePreset.BEN)
         }
     }
 
@@ -180,7 +180,7 @@ class FilmSession(private val vm: TaffViewModel) {
         }
     }
 
-    /** Load Big Steve's recent Letterboxd diary (falls back to the offline cache). */
+    /** Load Charlie's recent Letterboxd diary (falls back to the offline cache). */
     fun loadDiary(force: Boolean = false) {
         if (diaryLoading || (diary != null && !force)) return
         diaryLoading = true

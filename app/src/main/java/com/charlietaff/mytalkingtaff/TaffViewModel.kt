@@ -63,6 +63,8 @@ data class Meters(val hype: Float, val uptime: Float, val banter: Float) {
 /** One-off UI messages (achievement toasts, purchases, coin rewards). */
 data class Toast(val title: String, val body: String, val emoji: String = "🦊")
 
+enum class Hero { CHARLIE, BEN }
+
 class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val store = GameStore(app)
     /** Central sound engine: SFX, voice (TTS presets) and ambience channels + mixer. */
@@ -75,6 +77,22 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     val echo = VoiceEcho(app)
     val assets = TaffAssets(app)
     val character = CharacterController()
+    /** Ben: a second photo-based character on the same rig (assets/ben_renders.json, ben_* drawables). */
+    val benAssets = TaffAssets(app, "ben_renders.json", "ben_", builtIns = false)
+    val ben = CharacterController()
+    /** Which of the two is on the main stage (Den, quiz, film...). Switch from the Den or the Garage. */
+    var hero by androidx.compose.runtime.mutableStateOf(Hero.CHARLIE)
+        private set
+    val speaker: CharacterController get() = if (hero == Hero.BEN) ben else character
+
+    fun switchHero(to: Hero = if (hero == Hero.CHARLIE) Hero.BEN else Hero.CHARLIE) {
+        if (to == hero) return
+        hero = to
+        sfx.play(Sfx.WHOOSH, 0.5f)
+        haptics.buzz(Buzz.TAP)
+        if (to == Hero.BEN) performBen(CharacterState.HYPED, TaffLines.pick(com.charlietaff.mytalkingtaff.film.Ben.greet), 3200)
+        else perform(CharacterState.CELEBRATING, "Ay up! Charlie's back on the mic.", Sfx.CHEER, null, 2600)
+    }
     val chess = ChessSession(this)
     val quiz = QuizSession(this)
     val film = FilmSession(this)
@@ -193,11 +211,21 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
         voice: VoicePreset = VoicePreset.STANDARD,
     ) {
         lastIdleChatter = System.currentTimeMillis()
-        character.react(state, line, durationMs)
+        speaker.react(state, line, durationMs)
         sfxToPlay?.let { sfx.play(it) }
         buzz?.let { haptics.buzz(it) }
+        val voice = if (hero == Hero.BEN && voice == VoicePreset.STANDARD) VoicePreset.BEN else voice
         // Talk-back mode owns the speaker; Charlie's own lines go to subtitles only meanwhile.
         if (line != null && !_player.value.voiceEcho) audio.speak(line, voice)
+    }
+
+    /** Ben's version of [perform]: his own rig and voice preset, same speaker. */
+    fun performBen(state: CharacterState, line: String?, durationMs: Long = 2800, sfxToPlay: Sfx? = null, buzz: Buzz? = null) {
+        lastIdleChatter = System.currentTimeMillis()
+        ben.react(state, line, durationMs)
+        sfxToPlay?.let { sfx.play(it) }
+        buzz?.let { haptics.buzz(it) }
+        if (line != null) audio.speak(line, VoicePreset.BEN)
     }
 
     // ------------------------------------------------------------------ juice
@@ -210,16 +238,16 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     fun celebrate(sound: Sfx = Sfx.CHEER) {
         fx(FxEvent.Confetti)
         fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x55FFFFFF), 220))
-        character.punchIn(1.3f, 1200)
-        character.burst(Burst.CONFETTI)
+        speaker.punchIn(1.3f, 1200)
+        speaker.burst(Burst.CONFETTI)
         sfx.play(sound)
         haptics.buzz(Buzz.GOAL)
     }
 
     /** Bad answer / buzzer moment: hit-stop, screen shake, red flash, Charlie recoils. */
     fun slam(strength: Float = 1f) {
-        character.hitStop(120)
-        character.impact(strength, if (System.nanoTime() % 2 == 0L) 1f else -1f)
+        speaker.hitStop(120)
+        speaker.impact(strength, if (System.nanoTime() % 2 == 0L) 1f else -1f)
         fx(FxEvent.Shake(12f * strength, 380))
         fx(FxEvent.Flash(androidx.compose.ui.graphics.Color(0x66FF1744), 200))
         sfx.play(Sfx.SLAM)
@@ -257,6 +285,16 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------------ Command Den
 
     fun onPoke(zone: TouchZone) {
+        if (hero == Hero.BEN) {
+            mutate { it.inc(Stat.POKES) }
+            val b = com.charlietaff.mytalkingtaff.film.Ben
+            when (zone) {
+                TouchZone.HEAD -> performBen(CharacterState.ANNOYED, TaffLines.pick(b.tapHead), 2200, Sfx.POP, Buzz.TAP)
+                TouchZone.TORSO -> performBen(CharacterState.THINKING, TaffLines.pick(b.tapTorso), 2200, Sfx.POP, Buzz.TAP)
+                TouchZone.BOOTS -> performBen(CharacterState.HYPED, TaffLines.pick(b.tapBoots), 2200, Sfx.WHOOSH, Buzz.TAP)
+            }
+            return
+        }
         val now = System.currentTimeMillis()
         recentPokes.addLast(now)
         while (recentPokes.isNotEmpty() && now - recentPokes.first() > 5000) recentPokes.removeFirst()
@@ -424,7 +462,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             VoicePreset.FILM_CRITIC -> "A bold, meditative piece. The cinematography? Sublime. Four stars."
             VoicePreset.ROOT_GLITCH -> "Access granted. Root shell open. All your base are belong to the Foxes."
             VoicePreset.TRAILER -> "In a world… where one fox… dared to dream."
-            VoicePreset.BIG_STEVE -> "Big Steve here. Ten thousand followers. Half a star for your taste."
+            VoicePreset.BEN -> "Ben here. Go-karts, AI and the Albion. Ask me anything."
         }
         perform(if (preset == VoicePreset.ROOT_GLITCH) CharacterState.HACKER_SMUG else CharacterState.TALKING, line, null, Buzz.TAP, 2600, preset)
     }
@@ -554,7 +592,7 @@ class TaffViewModel(app: Application) : AndroidViewModel(app) {
             VoicePreset.FILM_CRITIC -> CharacterState.THINKING
             VoicePreset.TRAILER -> CharacterState.CELEBRATING
             VoicePreset.STANDARD -> CharacterState.TALKING
-            VoicePreset.BIG_STEVE -> CharacterState.HACKER_SMUG
+            VoicePreset.BEN -> CharacterState.HACKER_SMUG
         }
         if (preset == VoicePreset.TRAILER) character.punchIn(1.2f, 2000)
         perform(state, clean, null, Buzz.TAP, maxOf(2500L, clean.length * 80L), preset)

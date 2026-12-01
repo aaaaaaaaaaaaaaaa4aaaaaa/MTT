@@ -207,8 +207,8 @@ private fun StatsList(player: PlayerState) {
         add("Cards collected" to player.uniqueCards)
         add("Card packs opened" to player.stat(Stat.CARD_PACKS))
         add("Card battles won" to player.stat(Stat.CARD_WINS))
-        add("Races vs Big Steve" to player.stat(Stat.RACES))
-        add("Wins vs Big Steve" to player.stat(Stat.RACE_WINS))
+        add("Races vs Ben" to player.stat(Stat.RACES))
+        add("Wins vs Ben" to player.stat(Stat.RACE_WINS))
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),

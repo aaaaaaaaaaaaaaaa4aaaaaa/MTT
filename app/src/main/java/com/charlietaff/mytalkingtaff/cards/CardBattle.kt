@@ -11,7 +11,7 @@ data class Fighter(val card: Card, val foil: Boolean = false) {
 
 enum class Rival(val label: String, val emoji: String) {
     CHARLIE("Charlie", "🦊"),
-    STEVE("Big Steve", "⭐"),
+    BEN("Ben", "⭐"),
 }
 
 enum class Difficulty(val label: String, val reward: Int, val statSkill: Double, val cardSkill: Double) {
@@ -130,7 +130,7 @@ object RivalDecks {
     fun build(rival: Rival, difficulty: Difficulty, random: Random = Random.Default): List<Fighter> {
         val theme = when (rival) {
             Rival.CHARLIE -> setOf(CardSet.CHARLIE, CardSet.KALI, CardSet.MATCHDAY, CardSet.PRINTS)
-            Rival.STEVE -> setOf(CardSet.STEVE, CardSet.CINEMA, CardSet.ARCADE, CardSet.MOMENTS)
+            Rival.BEN -> setOf(CardSet.BEN, CardSet.CINEMA, CardSet.ARCADE, CardSet.MOMENTS)
         }
         val plan = when (difficulty) {
             Difficulty.EASY -> listOf(Rarity.BLUE, Rarity.BLUE, Rarity.BLUE, Rarity.SILVER, Rarity.SILVER)

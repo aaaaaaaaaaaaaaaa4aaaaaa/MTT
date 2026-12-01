@@ -68,10 +68,10 @@ import kotlinx.coroutines.launch
 
 private const val DECK_SIZE = 5
 
-/** Top Taff: a five-round stat-battle card game against Charlie or Big Steve. */
+/** Top Taff: a five-round stat-battle card game against Charlie or Ben. */
 @Composable
 fun CardsBattle(vm: TaffViewModel, cs: CardSession, p: PlayerState) {
-    var rival by remember { mutableStateOf(Rival.STEVE) }
+    var rival by remember { mutableStateOf(Rival.BEN) }
     var difficulty by remember { mutableStateOf(Difficulty.EASY) }
     val deck = remember { mutableStateListOf<String>() }
     var battle by remember { mutableStateOf<CardBattle?>(null) }
@@ -136,9 +136,9 @@ fun CardsBattle(vm: TaffViewModel, cs: CardSession, p: PlayerState) {
 @Composable
 private fun RivalAvatar(rival: Rival, size: Int = 48) {
     Image(
-        painterResource(if (rival == Rival.STEVE) R.drawable.big_steve_head else R.drawable.taff_head),
+        painterResource(if (rival == Rival.BEN) R.drawable.ben_head else R.drawable.taff_head),
         rival.label,
-        Modifier.size(size.dp).clip(CircleShape).background(if (rival == Rival.STEVE) Color(0xFF00E054) else TaffColors.DeepBlue)
+        Modifier.size(size.dp).clip(CircleShape).background(if (rival == Rival.BEN) Color(0xFF00E054) else TaffColors.DeepBlue)
             .border(2.dp, Color(0x66FFFFFF), CircleShape),
     )
 }

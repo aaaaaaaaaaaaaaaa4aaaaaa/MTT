@@ -63,23 +63,30 @@ data class ResolvedRender(val name: String, val bitmap: ImageBitmap, val anchors
  *  4. the base render.
  * Dropping new renders in therefore needs no code changes; unknown renders get front-facing anchors.
  */
-class TaffAssets(private val context: Context) {
+class TaffAssets(
+    private val context: Context,
+    private val manifestName: String = "taff_renders.json",
+    private val prefix: String = "taff_",
+    builtIns: Boolean = true,
+) {
     private val bitmaps = HashMap<String, ImageBitmap?>()
     private val anchors = HashMap<String, RenderAnchors>()
     private val stateRenders = HashMap<CharacterState, List<String>>()
-    var base: String = "taff_front"; private set
-    var turntable: List<String> = listOf("taff_front", "taff_three_quarter", "taff_profile_right", "taff_profile_left"); private set
-    var airborne: String = "taff_top"; private set
+    var base: String = "${prefix}front"; private set
+    var turntable: List<String> = if (builtIns) listOf("taff_front", "taff_three_quarter", "taff_profile_right", "taff_profile_left") else listOf("${prefix}front"); private set
+    var airborne: String = if (builtIns) "taff_top" else "${prefix}front"; private set
 
     init {
-        anchors.putAll(DEFAULT_ANCHORS)
-        stateRenders.putAll(DEFAULT_STATE_RENDERS)
+        if (builtIns) {
+            anchors.putAll(DEFAULT_ANCHORS)
+            stateRenders.putAll(DEFAULT_STATE_RENDERS)
+        }
         loadManifest()
     }
 
     private fun loadManifest() {
         val json = try {
-            context.assets.open("taff_renders.json").bufferedReader().use { it.readText() }
+            context.assets.open(manifestName).bufferedReader().use { it.readText() }
         } catch (_: Exception) {
             return // No manifest: built-in defaults cover the shipped renders.
         }
@@ -143,7 +150,7 @@ class TaffAssets(private val context: Context) {
     fun resolve(name: String): ResolvedRender? = bitmap(name)?.let { ResolvedRender(name, it, anchorsFor(name), dedicated = false) }
 
     fun resolveState(state: CharacterState): ResolvedRender {
-        val dedicatedName = "taff_" + state.name.lowercase()
+        val dedicatedName = prefix + state.name.lowercase()
         bitmap(dedicatedName)?.let { return ResolvedRender(dedicatedName, it, anchorsFor(dedicatedName), dedicated = true) }
         for (n in stateRenders[state].orEmpty()) resolve(n)?.let { return it }
         return resolve(base) ?: error("Base render '$base' is missing from res/drawable-nodpi")

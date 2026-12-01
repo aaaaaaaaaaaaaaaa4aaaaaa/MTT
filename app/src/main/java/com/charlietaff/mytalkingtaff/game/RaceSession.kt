@@ -11,7 +11,7 @@ import com.charlietaff.mytalkingtaff.audio.VoicePreset
 import com.charlietaff.mytalkingtaff.character.CharacterState
 import com.charlietaff.mytalkingtaff.content.TaffLines
 import com.charlietaff.mytalkingtaff.device.Buzz
-import com.charlietaff.mytalkingtaff.film.BigSteve
+import com.charlietaff.mytalkingtaff.film.Ben
 import com.charlietaff.mytalkingtaff.race.Driver
 import com.charlietaff.mytalkingtaff.race.ObstacleType
 import com.charlietaff.mytalkingtaff.race.RaceEngine
@@ -24,11 +24,11 @@ import kotlinx.coroutines.launch
 
 enum class RacePhase { INTRO, COUNTDOWN, RACING, FINISHED }
 
-data class RaceResult(val won: Boolean, val playerTime: Float, val steveTime: Float?, val hits: Int, val coins: Int, val isBest: Boolean)
+data class RaceResult(val won: Boolean, val playerTime: Float, val benTime: Float?, val hits: Int, val coins: Int, val isBest: Boolean)
 
 /**
- * "Race Big Steve": wraps the pure [RaceEngine] with the frame loop, steering input,
- * Steve's trash talk (in his own voice preset), sound, juice and saving results.
+ * "Race Ben": wraps the pure [RaceEngine] with the frame loop, steering input,
+ * Ben's trash talk (in his own voice preset), sound, juice and saving results.
  */
 class RaceSession(private val vm: TaffViewModel) {
     var phase by mutableStateOf(RacePhase.INTRO)
@@ -73,7 +73,7 @@ class RaceSession(private val vm: TaffViewModel) {
         steer = null
         phase = RacePhase.COUNTDOWN
         version++
-        talk(TaffLines.pick(BigSteve.raceStart), force = true)
+        talk(TaffLines.pick(Ben.raceStart), force = true)
         loop = vm.viewModelScope.launch {
             for (n in 3 downTo 1) {
                 countdown = n
@@ -92,8 +92,7 @@ class RaceSession(private val vm: TaffViewModel) {
                 val dt = ((now - last) / 1e9f).coerceAtMost(0.05f)
                 last = now
                 if (!running) continue
-                // Finger first; otherwise tilt the phone to steer.
-                val target = steer ?: vm.tilt.tilt.value.first.let { if (kotlin.math.abs(it) > 0.08f) (e.player.x + it * 0.9f) else null }
+                val target = steer
                 e.step(dt, target).forEach { handle(it, e) }
                 version++
                 if (e.over) finish(e)
@@ -107,10 +106,10 @@ class RaceSession(private val vm: TaffViewModel) {
                 vm.sfx.play(if (ev.type == ObstacleType.OIL) Sfx.GLITCH else Sfx.IMPACT)
                 vm.haptics.buzz(if (ev.type == ObstacleType.PUDDLE) Buzz.TAP else Buzz.THUD)
                 vm.fx(FxEvent.Shake(if (ev.type == ObstacleType.PUDDLE) 4f else 10f, 300))
-                if (ev.type != ObstacleType.PUDDLE) talk(TaffLines.pick(BigSteve.playerHit))
+                if (ev.type != ObstacleType.PUDDLE) talk(TaffLines.pick(Ben.playerHit))
             } else {
                 vm.sfx.play(Sfx.IMPACT, 0.5f)
-                talk(TaffLines.pick(BigSteve.steveHit))
+                talk(TaffLines.pick(Ben.benHit))
             }
             is RaceEvent.Boost -> if (ev.who == Driver.PLAYER) {
                 vm.sfx.play(Sfx.WHOOSH)
@@ -119,18 +118,18 @@ class RaceSession(private val vm: TaffViewModel) {
             }
             is RaceEvent.Coin -> vm.sfx.play(Sfx.COIN, 0.7f)
             is RaceEvent.LeadChange -> if (e.time > 3f) {
-                if (ev.leader == Driver.STEVE) talk(TaffLines.pick(BigSteve.steveOvertakes)) else talk(TaffLines.pick(BigSteve.playerOvertakes))
+                if (ev.leader == Driver.BEN) talk(TaffLines.pick(Ben.benOvertakes)) else talk(TaffLines.pick(Ben.playerOvertakes))
             }
-            is RaceEvent.Finished -> if (ev.who == Driver.STEVE) vm.sfx.play(Sfx.WHISTLE)
+            is RaceEvent.Finished -> if (ev.who == Driver.BEN) vm.sfx.play(Sfx.WHISTLE)
         }
     }
 
-    /** Steve's trash talk, rate-limited so it doesn't drown the race. */
+    /** Ben's trash talk, rate-limited so it doesn't drown the race. */
     private fun talk(line: String, force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force && now - lastTalk < 3500) return
         lastTalk = now
-        vm.perform(CharacterState.HACKER_SMUG, line, null, null, 2500, VoicePreset.BIG_STEVE)
+        vm.perform(CharacterState.HACKER_SMUG, line, null, null, 2500, VoicePreset.BEN)
     }
 
     private fun finish(e: RaceEngine) {
@@ -141,7 +140,7 @@ class RaceSession(private val vm: TaffViewModel) {
         val ms = (time * 1000).toInt()
         val isBest = best == 0 || ms < best
         val coins = (if (won) 40 else 8) + e.player.coins * 2
-        result = RaceResult(won, time, e.steve.finishTime, e.player.hits, coins, isBest)
+        result = RaceResult(won, time, e.ben.finishTime, e.player.hits, coins, isBest)
         vm.mutate { s ->
             var n = s.inc(Stat.RACES)
             if (won) n = n.inc(Stat.RACE_WINS)
@@ -149,14 +148,14 @@ class RaceSession(private val vm: TaffViewModel) {
             if (isBest) n = n.copy(stats = n.stats + (Stat.RACE_BEST_MS to ms))
             n
         }
-        vm.addCoins(coins, if (won) "Beat Big Steve in ${RaceEngine.formatTime(time)}" else "Raced Big Steve")
+        vm.addCoins(coins, if (won) "Beat Ben in ${RaceEngine.formatTime(time)}" else "Raced Ben")
         if (won) {
             vm.celebrate(Sfx.CHANT)
             lastTalk = 0
-            talk(TaffLines.pick(BigSteve.playerWins), force = true)
+            talk(TaffLines.pick(Ben.playerWins), force = true)
         } else {
             vm.slam(0.5f)
-            talk(TaffLines.pick(BigSteve.steveWins), force = true)
+            talk(TaffLines.pick(Ben.benWins), force = true)
         }
         version++
     }

@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.charlietaff.mytalkingtaff.R
 import com.charlietaff.mytalkingtaff.TaffViewModel
-import com.charlietaff.mytalkingtaff.film.BigSteve
+import com.charlietaff.mytalkingtaff.film.CharlieBoxd
 import com.charlietaff.mytalkingtaff.game.RacePhase
 import com.charlietaff.mytalkingtaff.game.RaceSession
 import com.charlietaff.mytalkingtaff.game.Stat
@@ -63,10 +63,10 @@ import com.charlietaff.mytalkingtaff.ui.theme.TaffColors
 import kotlin.math.floor
 import kotlin.math.sin
 
-private val SteveGreen = Color(0xFF00E054)
+private val BenGreen = Color(0xFF00E054)
 private val LcfcBlue = Color(0xFF1E56D8)
 
-/** "Race Big Steve": top-down kart race. Drag to steer (or tilt the phone). */
+/** "Race Ben": top-down kart race. Drag to steer (or tilt the phone). */
 @Composable
 fun RaceScreen(vm: TaffViewModel) {
     val s = vm.race
@@ -75,7 +75,7 @@ fun RaceScreen(vm: TaffViewModel) {
         onDispose { s.setScreenVisible(false) }
     }
     val taffHead = ImageBitmap.imageResource(R.drawable.taff_head)
-    val steveHead = ImageBitmap.imageResource(R.drawable.big_steve_head)
+    val benHead = ImageBitmap.imageResource(R.drawable.ben_head)
     val paint = remember { Paint().apply { isAntiAlias = true; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); textAlign = Paint.Align.CENTER } }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF1B5E20))) {
@@ -83,31 +83,41 @@ fun RaceScreen(vm: TaffViewModel) {
         if (s.phase == RacePhase.INTRO || e == null) {
             RaceIntro(vm, s)
         } else {
-            s.version // redraw every frame of the race
+            // Only the HUD recomposes (every few frames); the road redraws every frame via the draw-phase read below.
+            val hudTick = s.version / 6
             Canvas(
                 Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
+                        var anchorX: Float? = null
+                        var anchorLane = 0f
                         awaitPointerEventScope {
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val c = ev.changes.firstOrNull { it.pressed }
-                                s.steer = c?.let { ((it.position.x / size.width) * 2f - 1f) * 1.15f }
+                                if (c == null) {
+                                    s.steer = null; anchorX = null
+                                } else {
+                                    // Relative steering: slide your thumb anywhere, the kart follows the movement.
+                                    if (anchorX == null) { anchorX = c.position.x; anchorLane = s.engine?.player?.x ?: 0f }
+                                    s.steer = (anchorLane + (c.position.x - anchorX!!) / (size.width * 0.32f)).coerceIn(-1f, 1f)
+                                }
                                 ev.changes.forEach { it.consume() }
                             }
                         }
                     },
             ) {
-                drawRace(e, taffHead, steveHead, paint)
+                s.version
+                drawRace(e, taffHead, benHead, paint)
             }
-            RaceHud(e, Modifier.align(Alignment.TopCenter))
-            vm.character.subtitle?.let { line ->
+            RaceHud(e, hudTick, Modifier.align(Alignment.TopCenter))
+            vm.speaker.subtitle?.let { line ->
                 Row(
                     Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp)).background(Color(0xCC05070F)).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SteveAvatar(Modifier.size(32.dp))
+                    BenAvatar(Modifier.size(32.dp))
                     Text(line, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -122,14 +132,14 @@ fun RaceScreen(vm: TaffViewModel) {
                 Column(
                     Modifier.align(Alignment.Center).padding(20.dp).springIn()
                         .clip(RoundedCornerShape(18.dp)).background(Color(0xF00B1226))
-                        .border(2.dp, if (r.won) TaffColors.Gold else SteveGreen, RoundedCornerShape(18.dp))
+                        .border(2.dp, if (r.won) TaffColors.Gold else BenGreen, RoundedCornerShape(18.dp))
                         .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(if (r.won) "YOU BEAT BIG STEVE!" else "BIG STEVE WINS", color = if (r.won) TaffColors.Gold else SteveGreen, fontWeight = FontWeight.Black, fontSize = 24.sp, textAlign = TextAlign.Center)
+                    Text(if (r.won) "YOU BEAT BEN!" else "BEN WINS", color = if (r.won) TaffColors.Gold else BenGreen, fontWeight = FontWeight.Black, fontSize = 24.sp, textAlign = TextAlign.Center)
                     Text("Your time ${RaceEngine.formatTime(r.playerTime)}" + if (r.isBest) "  (best!)" else "", color = Color.White, fontFamily = FontFamily.Monospace)
-                    r.steveTime?.let { Text("Steve ${RaceEngine.formatTime(it)}", color = TaffColors.Muted, fontFamily = FontFamily.Monospace) }
+                    r.benTime?.let { Text("Ben ${RaceEngine.formatTime(it)}", color = TaffColors.Muted, fontFamily = FontFamily.Monospace) }
                     Text("Hits ${r.hits} · +${r.coins} Fox Coins", color = TaffColors.Muted, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Pill("🏁 Rematch", color = TaffColors.Fox, textColor = Color.Black) { s.start() }
@@ -149,18 +159,18 @@ private fun RaceIntro(vm: TaffViewModel, s: RaceSession) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Text("RACE BIG STEVE", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 28.sp)
+        Text("RACE BEN", color = TaffColors.Gold, fontWeight = FontWeight.Black, fontSize = 28.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(R.drawable.taff_head), "Charlie",
                 Modifier.size(90.dp).clip(androidx.compose.foundation.shape.CircleShape).background(LcfcBlue),
             )
             Text("  VS  ", color = Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp)
-            SteveAvatar(Modifier.size(90.dp))
+            BenAvatar(Modifier.size(90.dp))
         }
         Text(
-            "Three kilometres, one winner. Drag left and right to steer (or tilt the phone). " +
-                "Dodge cones, oil and puddles, hit the green boost pads, grab Fox Coins. Big Steve knows the track, but he isn't perfect.",
+            "Three kilometres, one winner. Put your thumb anywhere and slide left or right: the kart follows your thumb. " +
+                "Dodge cones, oil and puddles, hit the green boost pads, grab Fox Coins. Ben knows the track, but he isn't perfect.",
             color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center,
         )
         Text(
@@ -168,38 +178,38 @@ private fun RaceIntro(vm: TaffViewModel, s: RaceSession) {
                 (player.stat(Stat.RACE_BEST_MS).takeIf { it > 0 }?.let { RaceEngine.formatTime(it / 1000f) } ?: "-"),
             color = TaffColors.Muted, fontSize = 12.sp,
         )
-        Pill("🏎️ Start race", Modifier.fillMaxWidth().height(54.dp), color = SteveGreen, textColor = Color.Black) { s.start() }
+        Pill("🏎️ Start race", Modifier.fillMaxWidth().height(54.dp), color = BenGreen, textColor = Color.Black) { s.start() }
     }
 }
 
 @Composable
-private fun RaceHud(e: RaceEngine, modifier: Modifier) {
-    val leading = e.player.distance >= e.steve.distance
+private fun RaceHud(e: RaceEngine, @Suppress("UNUSED_PARAMETER") tick: Int, modifier: Modifier) {
+    val leading = e.player.distance >= e.ben.distance
     Column(modifier.fillMaxWidth().padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (leading) "1st" else "2nd", color = if (leading) TaffColors.Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 30.sp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(RaceEngine.formatTime(e.time), color = Color.White, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                Text("${(e.player.speed * 3.6f).toInt()} km/h" + if (e.player.boostT > 0f) "  BOOST!" else "", color = if (e.player.boostT > 0f) SteveGreen else TaffColors.Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Text("${(e.player.speed * 3.6f).toInt()} km/h" + if (e.player.boostT > 0f) "  BOOST!" else "", color = if (e.player.boostT > 0f) BenGreen else TaffColors.Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
             }
             Text("🪙 ${e.player.coins}", color = TaffColors.Gold, fontWeight = FontWeight.Bold)
         }
         // Progress strip with both racers.
         Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x55000000))) {
             val pf = (e.player.distance / e.trackLength).coerceIn(0f, 1f)
-            val sf = (e.steve.distance / e.trackLength).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth(sf).height(10.dp).background(SteveGreen.copy(alpha = 0.6f)))
+            val sf = (e.ben.distance / e.trackLength).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth(sf).height(10.dp).background(BenGreen.copy(alpha = 0.6f)))
             Box(Modifier.fillMaxWidth(pf).height(10.dp).background(LcfcBlue.copy(alpha = 0.85f)))
         }
     }
 }
 
-private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: ImageBitmap, paint: Paint) {
+private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, benHead: ImageBitmap, paint: Paint) {
     val w = size.width
     val h = size.height
     val camY = h * 0.72f
-    val pxPerM = h / 110f
+    val pxPerM = h / 190f
     val roadW = w * 0.78f
     val roadL = (w - roadW) / 2f
     val pd = e.player.distance
@@ -208,7 +218,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
 
     // Grass with mowing stripes, fixed to the world so they scroll with speed.
     var gd = floor((pd - 40f) / 20f) * 20f
-    while (gd < pd + 130f) {
+    while (gd < pd + 220f) {
         val band = (gd / 20f).toInt()
         drawRect(if (band % 2 == 0) Color(0xFF2E7D32) else Color(0xFF388E3C), Offset(0f, yOf(gd + 20f)), Size(w, 20f * pxPerM + 1f))
         gd += 20f
@@ -217,7 +227,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
     drawRect(Brush.horizontalGradient(listOf(Color(0xFF37474F), Color(0xFF455A64), Color(0xFF37474F)), startX = roadL, endX = roadL + roadW), Offset(roadL, 0f), Size(roadW, h))
     val kerbLen = 6f
     var d = floor((pd - 40f) / kerbLen) * kerbLen
-    while (d < pd + 120f) {
+    while (d < pd + 200f) {
         val y = yOf(d + kerbLen)
         val c = if ((d / kerbLen).toInt() % 2 == 0) Color(0xFFE53935) else Color.White
         drawRect(c, Offset(roadL - 10f, y), Size(10f, kerbLen * pxPerM))
@@ -226,7 +236,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
     }
     // Lane dashes.
     d = floor((pd - 40f) / 12f) * 12f
-    while (d < pd + 120f) {
+    while (d < pd + 200f) {
         for (lx in floatArrayOf(-0.31f, 0.31f)) drawRect(Color(0xCCFFFFFF), Offset(xOf(lx) - 3f, yOf(d + 6f)), Size(6f, 6f * pxPerM))
         d += 12f
     }
@@ -240,9 +250,9 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
         }
     }
     // Roadside billboards every 150 m.
-    val boards = listOf("KING POWER", "BIG STEVE ★★★★★", "KALI LINUX", "5000-1", "NOW SHOWING", "LETTERBOXD @${BigSteve.USERNAME}")
+    val boards = listOf("KING POWER", "UP THE ALBION", "KALI LINUX", "5000-1", "BRAKE LATE", "LETTERBOXD @${CharlieBoxd.USERNAME}", "GO-KART GP", "AI INSIDE")
     var bd = floor((pd - 40f) / 150f) * 150f
-    while (bd < pd + 130f) {
+    while (bd < pd + 220f) {
         if (bd > 0f) {
             val i = (bd / 150f).toInt()
             val left = i % 2 == 0
@@ -279,7 +289,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
             ObstacleType.PUDDLE -> drawOval(Color(0xAA64B5F6), Offset(x - r * 1.4f, y - r * 0.7f), Size(r * 2.8f, r * 1.4f))
             ObstacleType.BOOST -> {
                 val glow = 0.6f + 0.4f * sin(t * 10f)
-                drawRoundRect(SteveGreen.copy(alpha = 0.35f + 0.3f * glow), Offset(x - r * 1.2f, y - r * 1.2f), Size(r * 2.4f, r * 2.4f), CornerRadius(8f))
+                drawRoundRect(BenGreen.copy(alpha = 0.35f + 0.3f * glow), Offset(x - r * 1.2f, y - r * 1.2f), Size(r * 2.4f, r * 2.4f), CornerRadius(8f))
                 for (c in 0..1) {
                     val cy = y + r * 0.6f - c * r * 0.9f
                     val p = Path().apply { moveTo(x - r * 0.8f, cy); lineTo(x, cy - r * 0.6f); lineTo(x + r * 0.8f, cy) }
@@ -293,7 +303,7 @@ private fun DrawScope.drawRace(e: RaceEngine, taffHead: ImageBitmap, steveHead: 
         }
     }
     // Racers: draw the one further up the screen first.
-    val racers = listOf(e.steve to steveHead, e.player to taffHead).sortedBy { yOf(it.first.distance) }
+    val racers = listOf(e.ben to benHead, e.player to taffHead).sortedBy { yOf(it.first.distance) }
     for ((r, head) in racers) drawKart(r, head, xOf(r.x), yOf(r.distance), roadW * 0.11f, r === e.player, t)
     // Speed lines while boosting.
     if (e.player.boostT > 0f) {
@@ -310,7 +320,7 @@ private fun touchedIds(e: RaceEngine): Set<Int> = e.playerTouched
 
 
 private fun DrawScope.drawKart(r: Racer, head: ImageBitmap, x: Float, y: Float, s: Float, isPlayer: Boolean, t: Float) {
-    val body = if (isPlayer) LcfcBlue else SteveGreen
+    val body = if (isPlayer) LcfcBlue else BenGreen
     rotate(r.spinAngle, Offset(x, y)) {
         // Shadow, wheels, body.
         drawOval(Color(0x55000000), Offset(x - s * 0.9f, y - s * 1.1f + 6f), Size(s * 1.8f, s * 2.4f))

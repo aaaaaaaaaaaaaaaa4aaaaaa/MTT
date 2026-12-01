@@ -91,6 +91,7 @@ fun HomeScreen(vm: TaffViewModel, requestMic: () -> Unit) {
                         else if (vm.echo.hasPermission()) vm.setVoiceEcho(true)
                         else requestMic()
                     }
+                    Pill(if (vm.hero == com.charlietaff.mytalkingtaff.Hero.BEN) "🔁 Charlie" else "🔁 Ben") { vm.switchHero() }
                     Pill(if (player.muted) "🔇" else "🔊") { vm.setMuted(!player.muted) }
                     Pill("⚙️") { showSettings = true }
                 }
