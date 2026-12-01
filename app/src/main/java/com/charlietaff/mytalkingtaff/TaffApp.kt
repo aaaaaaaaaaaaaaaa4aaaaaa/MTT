@@ -56,6 +56,7 @@ import com.charlietaff.mytalkingtaff.ui.fx.shaken
 import com.charlietaff.mytalkingtaff.ui.screenFilter
 import com.charlietaff.mytalkingtaff.ui.screens.CardsScreen
 import com.charlietaff.mytalkingtaff.ui.screens.GarageScreen
+import com.charlietaff.mytalkingtaff.ui.screens.PlatformerScreen
 import com.charlietaff.mytalkingtaff.ui.screens.ChessScreen
 import com.charlietaff.mytalkingtaff.ui.screens.EssayScreen
 import com.charlietaff.mytalkingtaff.ui.screens.FilmScreen
@@ -91,10 +92,12 @@ enum class Dest(val label: String, val icon: String, val tab: Boolean) {
     RACE("Race Ben", "\uD83C\uDFCE\uFE0F", false),
     CARDS("Taff Cards", "\uD83C\uDCCF", false),
     GARAGE("Ben's Garage", "\uD83D\uDD27", false),
+    PLATFORMER("Taff Run", "\uD83C\uDFC3", false),
 }
 
 private val hubEntries = listOf(
     HubEntry(Dest.CARDS.name, "\uD83C\uDCCF", "Taff Cards", "Open packs of Charlie & Ben cards, collect them all, battle", Color(0xFFB34700), Color(0xFFFF8A1F)),
+    HubEntry(Dest.PLATFORMER.name, "\uD83C\uDFC3", "Taff Run", "2D platformer: 10 levels, speedrun timer", Color(0xFF6A1B9A), Color(0xFFFF4D8D)),
     HubEntry(Dest.GARAGE.name, "\uD83D\uDD27", "Ben's Garage", "Chat to Ben: go-karts, AI and the Albion", Color(0xFF0B3BAA), Color(0xFF3FA9F5)),
     HubEntry(Dest.RACE.name, "\uD83C\uDFCE\uFE0F", "Race Ben", "Go-karts vs Ben, who knows every corner", Color(0xFF00692A), Color(0xFF00E054)),
     HubEntry(Dest.ESSAY.name, "\uD83D\uDCDD", "Essay Speedrun", "Mash out an essay vs the clock. Ignore Charlie.", Color(0xFF1A237E), Color(0xFFF28C28)),
@@ -122,6 +125,7 @@ private fun ambienceFor(dest: Dest, room: RoomTheme): AmbienceBed = when (dest) 
     Dest.RACE -> AmbienceBed.STADIUM
     Dest.CARDS -> AmbienceBed.STUDIO
     Dest.GARAGE -> AmbienceBed.STADIUM
+    Dest.PLATFORMER -> AmbienceBed.STUDIO
 }
 
 @Composable
@@ -212,6 +216,7 @@ fun TaffApp(vm: TaffViewModel) {
                             Dest.RACE -> RaceScreen(vm)
                             Dest.CARDS -> CardsScreen(vm)
                             Dest.GARAGE -> GarageScreen(vm)
+                            Dest.PLATFORMER -> PlatformerScreen(vm)
                         }
                     }
                 }
