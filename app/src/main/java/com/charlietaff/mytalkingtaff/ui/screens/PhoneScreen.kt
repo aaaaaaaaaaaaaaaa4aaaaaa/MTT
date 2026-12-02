@@ -63,6 +63,9 @@ private enum class PhoneApp(val label: String, val emoji: String, val c1: Color,
     MESSAGES("Messages", "💬", Color(0xFF00695C), Color(0xFF26C6DA)),
     TERMINAL("Terminal", "💻", Color(0xFF000000), Color(0xFF00C853)),
     NOTES("Notes", "📝", Color(0xFFF9A825), Color(0xFFFFEE58)),
+    DASH("Dash", "🟦", Color(0xFF0B3BAA), Color(0xFF00B0FF)),
+    RHYTHM("Taffing", "🎤", Color(0xFF880E4F), Color(0xFFFF4081)),
+    NIGHT("5 Nights", "📹", Color(0xFF3E0000), Color(0xFFB71C1C)),
     GAMES("Games", "🕹️", Color(0xFFB71C1C), Color(0xFFFF7043)),
 }
 
@@ -102,6 +105,9 @@ fun PhoneScreen(vm: TaffViewModel, onOpen: (Dest) -> Unit) {
                             PhoneApp.MESSAGES -> onOpen(Dest.CHAT)
                             PhoneApp.TERMINAL -> onOpen(Dest.TERMINAL)
                             PhoneApp.GAMES -> onOpen(Dest.GAMES)
+                            PhoneApp.DASH -> onOpen(Dest.DASH)
+                            PhoneApp.RHYTHM -> onOpen(Dest.RHYTHM)
+                            PhoneApp.NIGHT -> onOpen(Dest.NIGHT)
                             else -> app = a
                         }
                     })

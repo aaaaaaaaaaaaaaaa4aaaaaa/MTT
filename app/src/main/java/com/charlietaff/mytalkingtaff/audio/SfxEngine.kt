@@ -22,6 +22,10 @@ enum class Sfx {
     HORN, CLACK, CLACK_BURST, BUZZER, CHEER, WHISTLE, KICK, GLITCH, COIN, BEEP, BOOM, CHIME, POP, SLURP,
     // Added with the Sound Engine: quiz-show, film and comic-impact palette.
     CLAPPER, TICK, TICK_URGENT, SLAM, IMPACT, CHANT, WHOOSH, CORRECT, WRONG, STING, CLICK, PROJECTOR,
+    // Arcade pack: Taff Dash, Friday Night Taffing and Five Nights at Taff's.
+    DASH_JUMP, DASH_ORB, DASH_PORTAL, DASH_DEATH,
+    DRUM_KICK, DRUM_SNARE, DRUM_HAT, BASS, NOTE_L, NOTE_D, NOTE_U, NOTE_R,
+    STATIC, DOOR, JUMPSCARE, POWER_DOWN, FOOTSTEP, FLASH, PING,
 }
 
 /**
@@ -118,6 +122,25 @@ object Synth {
         Sfx.STING -> sting()
         Sfx.CLICK -> tick(3200.0, 0.25)
         Sfx.PROJECTOR -> projector()
+        Sfx.DASH_JUMP -> chirp(420.0, 880.0, 0.11, 0.6)
+        Sfx.DASH_ORB -> tones(listOf(1175.0 to 0.05, 1568.0 to 0.12), square = true)
+        Sfx.DASH_PORTAL -> chirp(300.0, 1500.0, 0.3, 0.55)
+        Sfx.DASH_DEATH -> dashDeath()
+        Sfx.DRUM_KICK -> drumKick()
+        Sfx.DRUM_SNARE -> drumSnare()
+        Sfx.DRUM_HAT -> drumHat()
+        Sfx.BASS -> bass()
+        Sfx.NOTE_L -> note(330.0)
+        Sfx.NOTE_D -> note(392.0)
+        Sfx.NOTE_U -> note(494.0)
+        Sfx.NOTE_R -> note(587.0)
+        Sfx.STATIC -> staticNoise()
+        Sfx.DOOR -> door()
+        Sfx.JUMPSCARE -> jumpscare()
+        Sfx.POWER_DOWN -> chirp(520.0, 55.0, 1.1, 0.7)
+        Sfx.FOOTSTEP -> footstep()
+        Sfx.FLASH -> flashClick()
+        Sfx.PING -> ping()
     }
 
     private fun buf(seconds: Double) = DoubleArray((seconds * RATE).toInt())
@@ -404,6 +427,134 @@ object Synth {
         }
         for (i in d.indices) d[i] += 0.15 * sin(2 * PI * 100 * i / RATE)
         return toPcm(d, 0.5)
+    }
+
+    /** Rising or falling pitch sweep. */
+    private fun chirp(from: Double, to: Double, seconds: Double, gain: Double): ShortArray {
+        val d = buf(seconds)
+        var phase = 0.0
+        for (i in d.indices) {
+            val k = i.toDouble() / d.size
+            phase += (from + (to - from) * k) / RATE
+            d[i] = sin(2 * PI * phase) * env(i, d.size, 0.004, seconds * 0.4)
+        }
+        return toPcm(d, gain)
+    }
+
+    private fun dashDeath(): ShortArray {
+        val rnd = Random(31)
+        val d = buf(0.35)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (600 * exp(-t * 9) + 70) / RATE
+            d[i] = sq(phase) * 0.5 * exp(-t * 8) + (rnd.nextDouble() * 2 - 1) * exp(-t * 28) * 0.7
+        }
+        return toPcm(d, 0.8)
+    }
+
+    private fun drumKick(): ShortArray {
+        val d = buf(0.26)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (130 * exp(-t * 22) + 42) / RATE
+            d[i] = sin(2 * PI * phase) * exp(-t * 11)
+        }
+        return toPcm(d, 0.9)
+    }
+
+    private fun drumSnare(): ShortArray {
+        val rnd = Random(41)
+        val d = buf(0.2)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = (rnd.nextDouble() * 2 - 1) * exp(-t * 24) * 0.8 + sin(2 * PI * 190 * t) * exp(-t * 30) * 0.5
+        }
+        return toPcm(d, 0.7)
+    }
+
+    private fun drumHat(): ShortArray {
+        val rnd = Random(43)
+        val d = buf(0.07)
+        for (i in d.indices) d[i] = (rnd.nextDouble() * 2 - 1) * exp(-(i.toDouble() / RATE) * 70)
+        return toPcm(highpass(d), 0.4)
+    }
+
+    private fun bass(): ShortArray {
+        val d = buf(0.3)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = (saw(55.0 * t) * 0.6 + sin(2 * PI * 55.0 * t)) * env(i, d.size, 0.004, 0.18)
+        }
+        return toPcm(lowpass(d, 0.3), 0.75)
+    }
+
+    private fun note(freq: Double): ShortArray {
+        val d = buf(0.16)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = (sq(freq * t) * 0.35 + sin(2 * PI * freq * t)) * env(i, d.size, 0.003, 0.1)
+        }
+        return toPcm(d, 0.6)
+    }
+
+    private fun staticNoise(): ShortArray {
+        val rnd = Random(47)
+        val d = buf(0.5)
+        for (i in d.indices) d[i] = (rnd.nextDouble() * 2 - 1) * (0.6 + 0.4 * sin(2 * PI * 7 * i / RATE)) * env(i, d.size, 0.02, 0.1)
+        return toPcm(d, 0.4)
+    }
+
+    private fun door(): ShortArray {
+        val rnd = Random(53)
+        val d = buf(0.5)
+        var phase = 0.0
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            phase += (140 * exp(-t * 8) + 50) / RATE
+            d[i] = sin(2 * PI * phase) * exp(-t * 7) + (rnd.nextDouble() * 2 - 1) * exp(-t * 40) * 0.5 + sin(2 * PI * 880 * t) * exp(-t * 20) * 0.2
+        }
+        return toPcm(d, 0.85)
+    }
+
+    private fun jumpscare(): ShortArray {
+        val rnd = Random(59)
+        val d = buf(1.1)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            val screech = sq((880 + 400 * sin(2 * PI * 9 * t)) * t) * 0.5 + sq(932 * t) * 0.4 + sq(1244 * t) * 0.3
+            d[i] = (screech + (rnd.nextDouble() * 2 - 1) * 0.9) * env(i, d.size, 0.002, 0.5) + sin(2 * PI * 45 * t) * exp(-t * 3)
+        }
+        return toPcm(d, 0.95)
+    }
+
+    private fun footstep(): ShortArray {
+        val rnd = Random(61)
+        val d = buf(0.14)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = sin(2 * PI * 70 * t) * exp(-t * 28) + (rnd.nextDouble() * 2 - 1) * exp(-t * 90) * 0.3
+        }
+        return toPcm(d, 0.55)
+    }
+
+    private fun flashClick(): ShortArray {
+        val d = buf(0.12)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = (sin(2 * PI * 3000 * t) * exp(-t * 120)) + sin(2 * PI * 120 * t) * exp(-t * 20) * 0.4
+        }
+        return toPcm(d, 0.5)
+    }
+
+    private fun ping(): ShortArray {
+        val d = buf(0.5)
+        for (i in d.indices) {
+            val t = i.toDouble() / RATE
+            d[i] = sin(2 * PI * 1250 * t) * exp(-t * 7) + 0.3 * sin(2 * PI * 2500 * t) * exp(-t * 11)
+        }
+        return toPcm(d, 0.6)
     }
 
     private fun lowpass(d: DoubleArray, a: Double): DoubleArray {

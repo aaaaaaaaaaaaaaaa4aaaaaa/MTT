@@ -235,6 +235,24 @@ object Achievements {
         Achievement("plat_all", "Level Select", "Clear all 10 Taff Run levels", 200) { s -> com.charlietaff.mytalkingtaff.platformer.Levels.all.count { s.stat(PlatformerSession.bestKey(it.id)) > 0 } to 10 },
         Achievement("plat_par", "Beat The Par", "Beat the par time on 5 levels", 120) { it.stat(PlatformerSession.PLAT_PAR_BEATS).coerceAtMost(5) to 5 },
         Achievement("plat_run", "Any% Taff", "Finish a full 10-level speedrun", 150) { it.stat(PlatformerSession.PLAT_RUNS).coerceAtMost(1) to 1 },
+        Achievement("dash_1", "Warmed Up", "Clear Taff Dash level 1", 40) { it.stat(DashSession.bestKey(1)).coerceAtMost(100) to 100 },
+        Achievement("dash_2", "Counter-Attack", "Clear Taff Dash level 2", 60) { it.stat(DashSession.bestKey(2)).coerceAtMost(100) to 100 },
+        Achievement("dash_3", "Grid Runner", "Clear Taff Dash level 3", 80) { it.stat(DashSession.bestKey(3)).coerceAtMost(100) to 100 },
+        Achievement("dash_4", "Reel Rusher", "Clear Taff Dash level 4", 100) { it.stat(DashSession.bestKey(4)).coerceAtMost(100) to 100 },
+        Achievement("dash_5", "Root Overclocked", "Clear the Demon Gauntlet", 200) { it.stat(DashSession.bestKey(5)).coerceAtMost(100) to 100 },
+        Achievement("dash_flawless", "No Hit Wonder", "Clear a Taff Dash level first try", 120) { it.stat(DashSession.DASH_FLAWLESS).coerceAtMost(1) to 1 },
+        Achievement("dash_500", "Practice Makes Perfect", "Make 500 Taff Dash attempts", 100) { it.stat(DashSession.DASH_ATTEMPTS).coerceAtMost(500) to 500 },
+        Achievement("fnt_clear", "Opening Act", "Clear a Friday Night Taffing song", 30) { it.stat(RhythmSession.SONGS_CLEARED).coerceAtMost(1) to 1 },
+        Achievement("fnt_fc", "Full Combo", "Finish a song without a single miss", 120) { it.stat(RhythmSession.FULL_COMBOS).coerceAtMost(1) to 1 },
+        Achievement("fnt_set", "Set List", "Clear all three songs", 100) { s ->
+            com.charlietaff.mytalkingtaff.rhythm.Tracks.all.count { t -> com.charlietaff.mytalkingtaff.rhythm.Difficulty.entries.any { d -> s.stat(RhythmSession.rankKey(t.id, d)) > 0 } } to 3
+        },
+        Achievement("fnt_s", "S Rank", "Get an S rank on any song", 150) { s ->
+            (if (com.charlietaff.mytalkingtaff.rhythm.Tracks.all.any { t -> com.charlietaff.mytalkingtaff.rhythm.Difficulty.entries.any { d -> s.stat(RhythmSession.rankKey(t.id, d)) >= 6 } }) 1 else 0) to 1
+        },
+        Achievement("fn_1", "First Night", "Survive night 1 at Taff's", 40) { it.stat(NightSession.BEST_NIGHT).coerceAtMost(1) to 1 },
+        Achievement("fn_all", "Night Watch", "Survive all five nights", 250) { it.stat(NightSession.BEST_NIGHT).coerceAtMost(5) to 5 },
+        Achievement("fn_power", "Power Saver", "Survive a night with 30% Root Juice left", 100) { it.stat(NightSession.BEST_POWER).coerceAtMost(30) to 30 },
         Achievement("first_pack", "First Squish", "Open your first card pack", 20) { it.stat(Stat.CARD_PACKS).coerceAtMost(1) to 1 },
         Achievement("packs_25", "Box Breaker", "Open 25 card packs", 100) { it.stat(Stat.CARD_PACKS).coerceAtMost(25) to 25 },
         Achievement("cards_25", "Collector", "Collect 25 different cards", 100) { it.uniqueCards.coerceAtMost(25) to 25 },
